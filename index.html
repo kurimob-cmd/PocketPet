@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>POCKET PET 2026 - ブラウザ育成ゲーム</title>
+<style>
+  :root {
+    --shell-bg: #ff85b3;
+    --shell-border: #e05288;
+    --shell-highlight: #ffb3d1;
+    --lcd-bg: #c7d3b8;
+    --lcd-pixel: #232b1e;
+    --lcd-shadow: rgba(35, 43, 30, 0.12);
+    --btn-bg: #fff066;
+    --btn-shadow: #d4b800;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #fff5f9 0%, #e6eeff 100%);
+    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Courier New", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #333;
+  }
+
+  .top-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pill-btn {
+    background: #fff;
+    border: 2px solid #ddd;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #ccc;
+    transition: transform 0.1s;
+  }
+  .pill-btn:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  /* 卵型本体シェル */
+  .device-shell {
+    position: relative;
+    width: 320px;
+    height: 390px;
+    background: var(--shell-bg);
+    border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+    border: 6px solid var(--shell-border);
+    box-shadow:
+      inset 10px 14px 20px var(--shell-highlight),
+      inset -10px -14px 20px rgba(0, 0, 0, 0.15),
+      0 16px 32px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 26px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  /* キーホルダーリング */
+  .keyring {
+    position: absolute;
+    top: -18px;
+    width: 34px;
+    height: 22px;
+    border: 5px solid #c0c7d0;
+    border-radius: 50%;
+    z-index: -1;
+  }
+
+  .logo-plate {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 1px 2px 0 rgba(0,0,0,0.25);
+    margin-bottom: 12px;
+    background: rgba(0,0,0,0.12);
+    padding: 3px 14px;
+    border-radius: 12px;
+  }
+
+  /* 液晶画面ベゼル */
+  .screen-bezel {
+    width: 216px;
+    height: 204px;
+    background: #fff;
+    border-radius: 24px;
+    padding: 12px;
+    box-shadow: inset 0 3px 6px rgba(0,0,0,0.15), 0 4px 0 rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* 液晶アイコンバー */
+  .status-icons {
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    font-size: 14px;
+    opacity: 0.25;
+  }
+  .status-icons span.active {
+    opacity: 1;
+    filter: drop-shadow(0 0 2px rgba(0,0,0,0.3));
+  }
+
+  canvas#lcd {
+    width: 160px;
+    height: 128px;
+    background: var(--lcd-bg);
+    border: 3px solid #8a967d;
+    border-radius: 6px;
+    image-rendering: pixelated;
+    box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+  }
+
+  /* 物理3ボタン */
+  .buttons-row {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+  }
+
+  .hw-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--btn-bg);
+    border: 3px solid #fff;
+    box-shadow: 0 5px 0 var(--btn-shadow), 0 8px 12px rgba(0,0,0,0.2);
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 11px;
+    color: #555;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s;
+  }
+  .hw-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--btn-shadow);
+  }
+  .hw-btn:nth-child(2) {
+    transform: translateY(8px);
+  }
+  .hw-btn:nth-child(2):active {
+    transform: translateY(12px);
+  }
+
+  /* デコシール表示領域 */
+  .sticker-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .sticker {
+    position: absolute;
+    font-size: 24px;
+    filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.25));
+  }
+
+  /* カスタマイズ＆共有パネル */
+  .control-panel {
+    margin-top: 20px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px 18px;
+    width: 320px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+  .color-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .color-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #ccc;
+    cursor: pointer;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    background: rgba(30, 30, 30, 0.9);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 100;
+  }
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <button class="pill-btn" onclick="fastForward(1)">⏩ +1時間進める</button>
+    <button class="pill-btn" onclick="toggleSound()" id="soundBtn">🔊 音: ON</button>
+    <button class="pill-btn" onclick="resetGame()">🔄 最初から</button>
+  </div>
+
+  <div class="device-shell" id="deviceShell">
+    <div class="keyring"></div>
+    <div class="sticker-layer" id="stickerLayer"></div>
+    <div class="logo-plate">POCKET PET 26</div>
+
+    <div class="screen-bezel">
+      <div class="status-icons" id="topIcons">
+        <span id="ico-food" title="ごはん">🍙</span>
+        <span id="ico-light" title="でんき">💡</span>
+        <span id="ico-play" title="あそぶ">🎮</span>
+        <span id="ico-med" title="ちりょう">💉</span>
+      </div>
+
+      <canvas id="lcd" width="40" height="32"></canvas>
+
+      <div class="status-icons" id="bottomIcons">
+        <span id="ico-clean" title="そうじ">🚽</span>
+        <span id="ico-stat" title="ステータス">📊</span>
+        <span id="ico-comm" title="ツーしん">📡</span>
+        <span id="ico-call" title="よびだし">🔔</span>
+      </div>
+    </div>
+
+    <div class="buttons-row">
+      <button class="hw-btn" onclick="pressA()">A<br>せんたく</button>
+      <button class="hw-btn" onclick="pressB()">B<br>けってい</button>
+      <button class="hw-btn" onclick="pressC()">C<br>もどる</button>
+    </div>
+  </div>
+
+  <div class="control-panel">
+    <div class="panel-row">
+      <span>🎨 本体カラー</span>
+      <div class="color-dots">
+        <div class="color-dot" style="background:#ff85b3" onclick="setShell('#ff85b3','#e05288','#ffb3d1')"></div>
+        <div class="color-dot" style="background:#70d6ff" onclick="setShell('#70d6ff','#3a9ec9','#b8ebff')"></div>
+        <div class="color-dot" style="background:#b892ff" onclick="setShell('#b892ff','#7b52c9','#dec9ff')"></div>
+        <div class="color-dot" style="background:#ffe66d" onclick="setShell('#ffe66d','#d4b317','#fff5b8')"></div>
+        <div class="color-dot" style="background:#3a3a3a" onclick="setShell('#3a3a3a','#111111','#666666')"></div>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span>✨ シールデコ</span>
+      <div>
+        <button class="pill-btn" onclick="addSticker('💖')">💖</button>
+        <button class="pill-btn" onclick="addSticker('🎀')">🎀</button>
+        <button class="pill-btn" onclick="addSticker('⭐')">⭐</button>
+        <button class="pill-btn" onclick="addSticker('🦋')">🦋</button>
+        <button class="pill-btn" onclick="clearStickers()">消す</button>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      <button class="pill-btn" onclick="shareUrl()">📡 ツーしんURLコピー</button>
+      <button class="pill-btn" onclick="exportCard()">📸 育成カード保存</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// === 16x16 ドット絵スプライト定義 ===
+const SPRITES = {
+  egg: [
+    [
+      "0000011111100000",
+      "0000100000010000",
+      "0001001100001000",
+      "0010010010000100",
+      "0010010010011010",
+      "0100001100100110",
+      "0100000000100110",
+      "0100110000011010",
+      "0101001000000010",
+      "0101001001100010",
+      "0100110010010010",
+      "0010000010010100",
+      "0010000001100100",
+      "0001000000001000",
+      "0000111111110000",
+      "0000000000000000"
+    ],
+    [
+      "0000011111100000",
+      "0000100000010000",
+      "0001001100001000",
+      "0010010010000100",
+      "0010010010011010",
+      "0100001100100110",
+      "0100000000100110",
+      "0100110000011010",
+      "0101001000000010",
+      "0101001001100010",
+      "0100110010010010",
+      "0010000010010100",
+      "0010000001100100",
+      "0001111111111000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  baby: [
+    [
+      "0000000000000000",
+      "0000000000000000",
+      "0000011111100000",
+      "0000100000010000",
+      "0001000000001000",
+      "0010011001100100",
+      "0010011001100100",
+      "0010000000000100",
+      "0010000110000100",
+      "0001000000001000",
+      "0000111111110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000000000000",
+      "0000011111100000",
+      "0000100000010000",
+      "0001000000001000",
+      "0010011001100100",
+      "0010000000000100",
+      "0010001111000100",
+      "0010010000100100",
+      "0001001111001000",
+      "0000111111110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  kids: [
+    [
+      "0000110000110000",
+      "0001001111001000",
+      "0010000000000100",
+      "0100011001100010",
+      "0100011001100010",
+      "0100000000000010",
+      "0100001111000010",
+      "0010000000000100",
+      "0001111111111000",
+      "0010010000100100",
+      "0010010000100100",
+      "0000011001100000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000000000000",
+      "0000110000110000",
+      "0001001111001000",
+      "0010000000000100",
+      "0100010000100010",
+      "0100101001010010",
+      "0100000000000010",
+      "0100000110000010",
+      "0010000000000100",
+      "0001111111111000",
+      "0110010000100110",
+      "0000110000110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  angel: [
+    [
+      "0000011111100000",
+      "0000100000010000",
+      "0000011111100000",
+      "0000111111110000",
+      "0001000000001000",
+      "0110011001100110",
+      "1010011001100101",
+      "1110000110000111",
+      "0110000000000110",
+      "0001000000001000",
+      "0000111111110000",
+      "0000010000100000",
+      "0000110000110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000000000000",
+      "0000011111100000",
+      "0000100000010000",
+      "0000011111100000",
+      "0110111111110110",
+      "1011000000001101",
+      "1110010000100111",
+      "0010101001010100",
+      "0010000110000100",
+      "0001000000001000",
+      "0000111111110000",
+      "0000001001000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  gal: [
+    [
+      "0110011111100110",
+      "1001100000011001",
+      "1010000000000101",
+      "0100111001110010",
+      "0100110000110010",
+      "0100000000000010",
+      "0101100110011010",
+      "0010001001000100",
+      "0001111111111000",
+      "0010011111100100",
+      "0100010000100010",
+      "0000110000110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000000000000",
+      "0110011111100110",
+      "1001100000011001",
+      "1010000000000101",
+      "0100111001110010",
+      "0100010000100010",
+      "0100000000000010",
+      "0101101111011010",
+      "0010001001000100",
+      "0001111111111000",
+      "1100011111100011",
+      "0000010000100000",
+      "0000110000110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  sleepy: [
+    [
+      "0000000000011100",
+      "0000000000001000",
+      "0000111111011100",
+      "0001000000100000",
+      "0010000000010000",
+      "0010111001110000",
+      "0010000000001000",
+      "0010000110001000",
+      "0001001001010000",
+      "0000111111100000",
+      "0001000000010000",
+      "0001111111110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000000000000",
+      "0000000000001100",
+      "0000111111000100",
+      "0001000000101100",
+      "0010000000010000",
+      "0010111001110000",
+      "0010000000001000",
+      "0010000000001000",
+      "0001000110010000",
+      "0000111111100000",
+      "0001000000010000",
+      "0001111111110000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  tapioca: [
+    [
+      "0000000001100000",
+      "0000000010010000",
+      "0011111111111100",
+      "0001000000001000",
+      "0001011001101000",
+      "0001011001101000",
+      "0001000110001000",
+      "0001000000001000",
+      "0001011011011000",
+      "0001111011011000",
+      "0001111111111000",
+      "0000111111110000",
+      "0000010000100000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000011000000",
+      "0000000100100000",
+      "0011111111111100",
+      "0001000000001000",
+      "0001010000101000",
+      "0001000000001000",
+      "0001000110001000",
+      "0001011000111000",
+      "0001111011111000",
+      "0001111011111000",
+      "0001111111111000",
+      "0000111111110000",
+      "0000100000010000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  shachiku: [
+    [
+      "0000111111110000",
+      "0001111111111000",
+      "0010000000000100",
+      "0010111001110100",
+      "0010010000100100",
+      "0010111001110100",
+      "0001000000001000",
+      "0000111111110000",
+      "0011100110011100",
+      "0100100110010010",
+      "0100111111110010",
+      "1110100000010000",
+      "1010010000100000",
+      "1110110000110000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000000000000",
+      "0000111111110000",
+      "0001111111111000",
+      "0010000000000100",
+      "0010111001110100",
+      "0010010000100100",
+      "0010111001110100",
+      "0001001111001000",
+      "0000111111110000",
+      "0011100110011100",
+      "0100100110010010",
+      "1110111111110010",
+      "1010100000010000",
+      "1110010000100000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  ghost: [
+    [
+      "0000011111100000",
+      "0000100000010000",
+      "0001000000001000",
+      "0010010100101000",
+      "0010001000010000",
+      "0010010100101000",
+      "0010000000001000",
+      "0010000110001000",
+      "0010001001001000",
+      "0010000000001000",
+      "0010100100101000",
+      "0001011011010000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0000000000000000",
+      "0000011111100000",
+      "0000100000010000",
+      "0001000000001000",
+      "0010010100101000",
+      "0010001000010000",
+      "0010010100101000",
+      "0010000000001000",
+      "0010000110001000",
+      "0010000000001000",
+      "0001010010010000",
+      "0000101101100000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ],
+  poop: [
+    [
+      "0000000110000000",
+      "0000001111000000",
+      "0000011111100000",
+      "0000111111110000",
+      "0001111111111000",
+      "0011111111111100",
+      "0000000000000000",
+      "0000000000000000"
+    ],
+    [
+      "0001000110001000",
+      "0010001111000100",
+      "0000011111100000",
+      "0000111111110000",
+      "0001111111111000",
+      "0011111111111100",
+      "0000000000000000",
+      "0000000000000000"
+    ]
+  ]
+};
+
+const CHAR_META = {
+  egg:      { name: "タマゴ", desc: "もうすぐ生まれそう！" },
+  baby:     { name: "ベビっち", desc: "産まれたての赤ちゃん" },
+  kids:     { name: "キッズっち", desc: "元気いっぱい育ち盛り" },
+  angel:    { name: "エンジェルっち", desc: "完璧なお世話で天使に！" },
+  gal:      { name: "ギャルっち", desc: "テンションMAXのカリスマ" },
+  sleepy:   { name: "おねぼうっち", desc: "夜更かし大好きマイペース" },
+  tapioca:  { name: "タピオカっち", desc: "おやつ食べすぎもちもちボディ" },
+  shachiku: { name: "シャチクっち", desc: "放置されすぎて社畜化…" },
+  ghost:    { name: "オバケっち", desc: "お空へ旅立ちました…" }
+};
+
+// === Web Audio API レトロビープ音 ===
+let audioCtx = null;
+let soundEnabled = true;
+
+function beep(freq = 880, duration = 0.07, type = 'square') {
+  if (!soundEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 音: ON' : '🔇 音: OFF';
+  if (soundEnabled) beep(1046, 0.08);
+}
+
+// === ゲーム状態管理 ===
+const STORAGE_KEY = 'pocket_pet_2026_save';
+const MENU_ITEMS = ['food', 'light', 'play', 'med', 'clean', 'stat', 'comm'];
+
+let state = {
+  species: 'egg',
+  bornAt: Date.now(),
+  lastTick: Date.now(),
+  ageHours: 0,
+  hunger: 3,      // 0-4
+  happy: 3,       // 0-4
+  weight: 5,      // g
+  poop: 0,        // 0-3
+  sick: false,
+  lightsOn: true,
+  snackCount: 0,
+  careMisses: 0,
+  shell: ['#ff85b3', '#e05288', '#ffb3d1'],
+  stickers: []
+};
+
+// UI一時状態
+let menuIndex = -1; // -1は通常画面
+let mode = 'idle';  // idle, submenu, stat, anim, visitor
+let subIndex = 0;
+let animTimer = 0;
+let animType = '';
+let visitorSpecies = null;
+let tickFrame = 0;
+
+function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      state = { ...state, ...JSON.parse(raw) };
+    } catch (e) {}
+  }
+  applyShellAndStickers();
+  processElapsedTime();
+  checkVisitorParam();
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// === 時間経過シミュレーション ===
+function processElapsedTime(extraMs = 0) {
+  const now = Date.now() + extraMs;
+  const elapsedMs = now - state.lastTick;
+  if (elapsedMs < 1000) return;
+
+  const hoursPassed = elapsedMs / (1000 * 60 * 60);
+  state.lastTick = now;
+  state.ageHours += hoursPassed;
+
+  if (state.species === 'ghost') return;
+
+  // タマゴ孵化（30秒経過で孵化）
+  if (state.species === 'egg') {
+    if (state.ageHours >= 0.008) {
+      state.species = 'baby';
+      state.hunger = 3;
+      state.happy = 3;
+      beep(523, 0.1); setTimeout(() => beep(784, 0.15), 110);
+      showToast('🎉 タマゴから ベビっち が生まれた！');
+    }
+    saveState();
+    return;
+  }
+
+  // 時間経過によるパラメータ減少（1時間あたり約1減少）
+  const steps = Math.floor(hoursPassed);
+  if (steps > 0) {
+    for (let i = 0; i < Math.min(steps, 24); i++) {
+      if (state.hunger > 0) state.hunger--;
+      else state.careMisses++;
+
+      if (state.happy > 0) state.happy--;
+      else state.careMisses++;
+
+      if (i % 2 === 1 && state.poop < 3) state.poop++;
+      if (state.poop >= 3) state.careMisses++;
+
+      if (!state.lightsOn && state.happy < 4) state.happy++;
+      if (state.lightsOn && (new Date().getHours() >= 23 || new Date().getHours() <= 5)) {
+        state.careMisses++; // 夜更かしペナルティ
+      }
+    }
+    if (state.poop >= 2 && Math.random() < 0.4) state.sick = true;
+  }
+
+  // 進化判定
+  if (state.species === 'baby' && state.ageHours >= 1) {
+    state.species = 'kids';
+    beep(659, 0.1); setTimeout(() => beep(880, 0.2), 120);
+    showToast('✨ キッズっち に成長した！');
+  } else if (state.species === 'kids' && state.ageHours >= 4) {
+    evolveToAdult();
+  }
+
+  // 限界オーバーでオバケ化
+  if (state.careMisses >= 12) {
+    state.species = 'ghost';
+    showToast('👻 お世話不足でオバケっちになりました…');
+  }
+
+  saveState();
+}
+
+function evolveToAdult() {
+  if (state.snackCount >= 5 || state.weight >= 25) {
+    state.species = 'tapioca';
+  } else if (state.careMisses === 0 && state.hunger >= 3 && state.happy >= 3) {
+    state.species = 'angel';
+  } else if (state.happy >= 3 && state.snackCount >= 2) {
+    state.species = 'gal';
+  } else if (state.careMisses >= 4) {
+    state.species = 'shachiku';
+  } else {
+    state.species = 'sleepy';
+  }
+  beep(523, 0.08);
+  setTimeout(() => beep(659, 0.08), 90);
+  setTimeout(() => beep(784, 0.08), 180);
+  setTimeout(() => beep(1046, 0.25), 270);
+  showToast(`🎊 ${CHAR_META[state.species].name} に進化した！`);
+}
+
+function fastForward(hours) {
+  beep(1200, 0.05);
+  state.lastTick -= hours * 3600 * 1000;
+  processElapsedTime();
+  showToast(`⏩ ${hours}時間経過させました`);
+}
+
+function resetGame() {
+  if (!confirm('今のペットとお別れして新しいタマゴから始めますか？')) return;
+  const keepShell = state.shell;
+  const keepStickers = state.stickers;
+  state = {
+    species: 'egg',
+    bornAt: Date.now(),
+    lastTick: Date.now(),
+    ageHours: 0,
+    hunger: 3,
+    happy: 3,
+    weight: 5,
+    poop: 0,
+    sick: false,
+    lightsOn: true,
+    snackCount: 0,
+    careMisses: 0,
+    shell: keepShell,
+    stickers: keepStickers
+  };
+  menuIndex = -1;
+  mode = 'idle';
+  saveState();
+  beep(440, 0.1);
+  showToast('🥚 新しいタマゴをセットしました');
+}
+
+// === ボタン操作 (A:選択 / B:決定 / C:戻る) ===
+function pressA() {
+  beep(987, 0.05);
+  if (mode === 'anim' || mode === 'visitor') return;
+
+  if (mode === 'idle') {
+    menuIndex = (menuIndex + 1) % MENU_ITEMS.length;
+  } else if (mode === 'submenu') {
+    subIndex = (subIndex + 1) % 2;
+  } else if (mode === 'stat') {
+    subIndex = (subIndex + 1) % 2;
+  }
+  updateIconHighlights();
+}
+
+function pressB() {
+  beep(1318, 0.07);
+  if (state.species === 'ghost') {
+    showToast('👻 「最初から」ボタンで新しいタマゴを育てよう');
+    return;
+  }
+  if (state.species === 'egg') {
+    processElapsedTime(30000); // タマゴ時はB連打で少し早く孵化する隠し仕様
+    return;
+  }
+
+  if (mode === 'idle') {
+    if (menuIndex === -1) {
+      menuIndex = 0;
+      updateIconHighlights();
+      return;
+    }
+    const selected = MENU_ITEMS[menuIndex];
+    if (selected === 'food') {
+      mode = 'submenu';
+      subIndex = 0;
+    } else if (selected === 'light') {
+      state.lightsOn = !state.lightsOn;
+      showToast(state.lightsOn ? '💡 電気をつけました' : '🌙 電気を消しました');
+      saveState();
+    } else if (selected === 'play') {
+      playMiniGame();
+    } else if (selected === 'med') {
+      if (state.sick) {
+        state.sick = false;
+        triggerAnim('happy');
+        showToast('💉 元気になった！');
+      } else {
+        triggerAnim('no');
+        showToast('今は病気じゃないみたい');
+      }
+      saveState();
+    } else if (selected === 'clean') {
+      if (state.poop > 0) {
+        state.poop = 0;
+        triggerAnim('happy');
+        showToast('✨ トイレを流してピカピカ！');
+      } else {
+        showToast('きれいになってるよ！');
+      }
+      saveState();
+    } else if (selected === 'stat') {
+      mode = 'stat';
+      subIndex = 0;
+    } else if (selected === 'comm') {
+      shareUrl();
+    }
+  } else if (mode === 'submenu') {
+    if (subIndex === 0) {
+      // ごはん
+      if (state.hunger < 4) {
+        state.hunger++;
+        state.weight += 1;
+        triggerAnim('eat');
+      } else {
+        triggerAnim('no');
+        showToast('おなかいっぱい！');
+      }
+    } else {
+      // おやつ
+      state.happy = Math.min(4, state.happy + 1);
+      state.weight += 2;
+      state.snackCount++;
+      triggerAnim('eat');
+    }
+    mode = 'idle';
+    saveState();
+  } else if (mode === 'stat') {
+    subIndex = (subIndex + 1) % 2;
+  }
+}
+
+function pressC() {
+  beep(659, 0.06);
+  mode = 'idle';
+  menuIndex = -1;
+  visitorSpecies = null;
+  updateIconHighlights();
+}
+
+function playMiniGame() {
+  // シンプルな「あっちむいてホイ（左右当て）」
+  const win = Math.random() < 0.65;
+  if (win) {
+    state.happy = Math.min(4, state.happy + 1);
+    state.weight = Math.max(3, state.weight - 1);
+    triggerAnim('happy');
+    showToast('🎮 ミニゲーム勝利！ごきげんUP！');
+  } else {
+    triggerAnim('no');
+    showToast('🎮 ざんねん！もう一回あそぼう');
+  }
+  saveState();
+}
+
+function triggerAnim(type) {
+  mode = 'anim';
+  animType = type;
+  animTimer = 14;
+}
+
+function updateIconHighlights() {
+  MENU_ITEMS.forEach((id, idx) => {
+    const el = document.getElementById('ico-' + id);
+    if (el) el.classList.toggle('active', idx === menuIndex);
+  });
+  const needCall = state.hunger === 0 || state.happy === 0 || state.poop >= 2 || state.sick;
+  document.getElementById('ico-call').classList.toggle('active', needCall);
+}
+
+// === シェル着せ替え＆デコ ===
+function setShell(bg, border, highlight) {
+  state.shell = [bg, border, highlight];
+  applyShellAndStickers();
+  saveState();
+  beep(1100, 0.05);
+}
+
+function addSticker(emoji) {
+  if (state.stickers.length >= 12) state.stickers.shift();
+  // 液晶画面を避けて外周にランダム配置
+  const positions = [
+    [22, 35], [265, 40], [18, 120], [270, 125],
+    [20, 215], [268, 220], [38, 285], [250, 285],
+    [95, 345], [195, 345], [145, 22]
+  ];
+  const pos = positions[Math.floor(Math.random() * positions.length)];
+  const rot = Math.floor(Math.random() * 40) - 20;
+  state.stickers.push({ emoji, x: pos[0], y: pos[1], rot });
+  applyShellAndStickers();
+  saveState();
+  beep(1400, 0.05);
+}
+
+function clearStickers() {
+  state.stickers = [];
+  applyShellAndStickers();
+  saveState();
+}
+
+function applyShellAndStickers() {
+  const root = document.documentElement;
+  root.style.setProperty('--shell-bg', state.shell[0]);
+  root.style.setProperty('--shell-border', state.shell[1]);
+  root.style.setProperty('--shell-highlight', state.shell[2]);
+
+  const layer = document.getElementById('stickerLayer');
+  layer.innerHTML = '';
+  state.stickers.forEach(s => {
+    const span = document.createElement('span');
+    span.className = 'sticker';
+    span.textContent = s.emoji;
+    span.style.left = s.x + 'px';
+    span.style.top = s.y + 'px';
+    span.style.transform = `rotate(${s.rot}deg)`;
+    layer.appendChild(span);
+  });
+}
+
+// === URLツーしん機能 ===
+function shareUrl() {
+  const payload = btoa(encodeURIComponent(JSON.stringify({
+    s: state.species,
+    a: Math.floor(state.ageHours)
+  })));
+  const url = `${location.origin}${location.pathname}#visit=${payload}`;
+  navigator.clipboard.writeText(url).then(() => {
+    showToast('📡 ツーしんURLをコピー！友達に送ろう');
+  }).catch(() => {
+    prompt('このURLをコピーして共有してね:', url);
+  });
+}
+
+function checkVisitorParam() {
+  if (location.hash.startsWith('#visit=')) {
+    try {
+      const data = JSON.parse(decodeURIComponent(atob(location.hash.slice(7))));
+      if (SPRITES[data.s]) {
+        visitorSpecies = data.s;
+        mode = 'visitor';
+        animTimer = 40;
+        showToast(`📡 友達の ${CHAR_META[data.s].name} が遊びに来た！`);
+        history.replaceState(null, '', location.pathname);
+      }
+    } catch (e) {}
+  }
+}
+
+// === 育成証明書PNGカード出力 ===
+function exportCard() {
+  const out = document.createElement('canvas');
+  out.width = 540;
+  out.height = 720;
+  const c = out.getContext('2d');
+
+  // 背景グラデーション
+  const grad = c.createLinearGradient(0, 0, 0, 720);
+  grad.addColorStop(0, state.shell[2]);
+  grad.addColorStop(1, state.shell[0]);
+  c.fillStyle = grad;
+  c.fillRect(0, 0, 540, 720);
+
+  // 白いカード枠
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.roundRect(36, 36, 468, 648, 32);
+  c.fill();
+
+  // タイトル
+  c.fillStyle = state.shell[1];
+  c.font = 'bold 28px sans-serif';
+  c.textAlign = 'center';
+  c.fillText('★ POCKET PET 育成証明書 ★', 270, 96);
+
+  // 液晶画面の拡大転写
+  c.fillStyle = '#c7d3b8';
+  c.fillRect(110, 130, 320, 256);
+  c.strokeStyle = '#8a967d';
+  c.lineWidth = 8;
+  c.strokeRect(110, 130, 320, 256);
+
+  c.imageSmoothingEnabled = false;
+  c.drawImage(document.getElementById('lcd'), 110, 130, 320, 256);
+
+  // キャラ情報テキスト
+  const meta = CHAR_META[state.species];
+  c.fillStyle = '#222';
+  c.font = 'bold 34px sans-serif';
+  c.fillText(meta.name, 270, 445);
+
+  c.fillStyle = '#666';
+  c.font = '20px sans-serif';
+  c.fillText(meta.desc, 270, 482);
+
+  // ステータスバー
+  c.textAlign = 'left';
+  c.font = 'bold 22px sans-serif';
+  c.fillStyle = '#333';
+  const heartsH = '♥'.repeat(state.hunger) + '♡'.repeat(4 - state.hunger);
+  const heartsP = '♥'.repeat(state.happy) + '♡'.repeat(4 - state.happy);
+  c.fillText(`ねんれい : ${Math.floor(state.ageHours)} 時間`, 95, 540);
+  c.fillText(`たいじゅう : ${state.weight} g`, 95, 576);
+  c.fillText(`おなか  : ${heartsH}`, 95, 612);
+  c.fillText(`ごきげん : ${heartsP}`, 95, 648);
+
+  const link = document.createElement('a');
+  link.download = `pocket-pet-${state.species}.png`;
+  link.href = out.toDataURL('image/png');
+  link.click();
+  showToast('📸 育成カードを保存しました！');
+}
+
+// === 液晶描画ループ (40x32ドット) ===
+const canvas = document.getElementById('lcd');
+const ctx = canvas.getContext('2d');
+
+function drawSprite(grid, ox, oy) {
+  ctx.fillStyle = '#232b1e';
+  for (let y = 0; y < grid.length; y++) {
+    for (let x = 0; x < grid[y].length; x++) {
+      if (grid[y][x] === '1') {
+        ctx.fillRect(ox + x, oy + y, 1, 1);
+      }
+    }
+  }
+}
+
+function drawTextTiny(str, x, y) {
+  ctx.fillStyle = '#232b1e';
+  ctx.font = '7px monospace';
+  ctx.fillText(str, x, y);
+}
+
+function renderLCD() {
+  tickFrame++;
+  if (tickFrame % 10 === 0) processElapsedTime();
+
+  // 背景クリア（消灯時は暗転）
+  ctx.fillStyle = state.lightsOn ? '#c7d3b8' : '#3a4235';
+  ctx.fillRect(0, 0, 40, 32);
+
+  if (!state.lightsOn && mode === 'idle') {
+    drawTextTiny('Zzz...', 12, 18);
+    updateIconHighlights();
+    return;
+  }
+
+  const frame = tickFrame % 2;
+
+  if (mode === 'submenu') {
+    drawTextTiny(subIndex === 0 ? '>GOHAN' : ' GOHAN', 4, 12);
+    drawTextTiny(subIndex === 1 ? '>OYATSU' : ' OYATSU', 4, 24);
+    return;
+  }
+
+  if (mode === 'stat') {
+    if (subIndex === 0) {
+      drawTextTiny(`AGE:${Math.floor(state.ageHours)}h`, 3, 11);
+      drawTextTiny(`WT :${state.weight}g`, 3, 22);
+    } else {
+      drawTextTiny(`HNG:${'*'.repeat(state.hunger)}`, 3, 11);
+      drawTextTiny(`HPY:${'*'.repeat(state.happy)}`, 3, 22);
+    }
+    return;
+  }
+
+  if (mode === 'visitor' && visitorSpecies) {
+    const bounce = frame === 0 ? 0 : -2;
+    drawSprite(SPRITES[state.species][frame], 3, 10 + bounce);
+    drawSprite(SPRITES[visitorSpecies][1 - frame], 21, 10 - bounce);
+    drawTextTiny('FRIEND!', 6, 7);
+    animTimer--;
+    if (animTimer <= 0) {
+      mode = 'idle';
+      visitorSpecies = null;
+    }
+    return;
+  }
+
+  // 通常＆アニメーション描画
+  let offsetX = 12;
+  let offsetY = 10;
+
+  if (mode === 'anim') {
+    if (animType === 'happy') offsetY = frame === 0 ? 6 : 11;
+    if (animType === 'no') offsetX = frame === 0 ? 9 : 15;
+    if (animType === 'eat') {
+      drawTextTiny('MOGU', 11, 7);
+    }
+    animTimer--;
+    if (animTimer <= 0) mode = 'idle';
+  } else {
+    // 待機中の左右ゆらゆら
+    offsetX = 11 + (tickFrame % 4 === 1 ? 1 : tickFrame % 4 === 3 ? -1 : 0);
+  }
+
+  drawSprite(SPRITES[state.species][frame], offsetX, offsetY);
+
+  // うんち描画
+  for (let i = 0; i < state.poop; i++) {
+    drawSprite(SPRITES.poop[frame], 26, 24 - i * 8);
+  }
+
+  // 病気マーク（ドクロ風）
+  if (state.sick) {
+    drawTextTiny('+', 32, 8);
+  }
+
+  updateIconHighlights();
+}
+
+// 起動処理
+loadState();
+setInterval(renderLCD, 450);
+renderLCD();
+</script>
+</body>
+</html>
