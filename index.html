@@ -18,8 +18,9 @@
   #langBtn{background:var(--card); border:1px solid var(--border); border-radius:999px;
     padding:6px 14px; font-size:13px; cursor:pointer; color:var(--text);}
   main{width:100%; max-width:520px;}
-  .shell{background:linear-gradient(160deg,#ffd9e4,#ffb3c8); border-radius:46% 46% 44% 44%/38% 38% 40% 40%;
-    padding:34px 30px 30px; margin-top:14px; box-shadow:0 12px 32px rgba(255,125,156,.35), inset 0 -8px 18px rgba(0,0,0,.06);}
+  .shell{background:linear-gradient(160deg,#ffd9e4,#ffb3c8);
+    border-radius:170px 170px 40px 40px/130px 130px 40px 40px;
+    padding:42px 26px 26px; margin-top:14px; box-shadow:0 12px 32px rgba(255,125,156,.35), inset 0 -8px 18px rgba(0,0,0,.06);}
   .lcd{background:var(--lcd); border-radius:22px; padding:10px; box-shadow:inset 0 3px 10px rgba(0,0,0,.12);}
   #screen{width:100%; height:250px; display:block; border-radius:14px;}
   #petName{text-align:center; font-size:18px; font-weight:bold; margin-top:10px;}
@@ -147,14 +148,25 @@
   </div>
 </div>
 
+<div class="modal" id="foodModal">
+  <div class="modalbox">
+    <h2 id="foodTitle"></h2>
+    <p id="foodPoints"></p>
+    <div id="foodList" style="display:flex;flex-direction:column;gap:9px;margin-top:14px"></div>
+    <p id="foodHint" style="margin-top:14px"></p>
+    <div class="btnrow" style="justify-content:center">
+      <button class="btn" id="goCalcBtn">🧮 <span data-i18n="goCalc">けいさんマスター</span></button>
+      <button class="btn" id="goKanjiBtn">🈳 <span data-i18n="goKanji">かんじマスター</span></button>
+      <button class="btn" id="foodCloseBtn" data-i18n="close">とじる</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="gameModal">
   <div class="modalbox">
-    <h2 data-i18n="gameTitle">どっちに隠れてる？</h2>
+    <h2 data-i18n="gameTitle">ほしキャッチ！</h2>
     <p id="gameMsg"></p>
-    <div class="gamebtns">
-      <button class="gamebtn" id="gameLeft">⬅️</button>
-      <button class="gamebtn" id="gameRight">➡️</button>
-    </div>
+    <canvas id="gameCanvas" width="360" height="420" style="width:100%;border-radius:14px;background:linear-gradient(#cdeffd,#fdf3e3);touch-action:none;margin-top:10px"></canvas>
     <div class="btnrow" style="justify-content:center">
       <button class="btn" id="gameCloseBtn" data-i18n="close">とじる</button>
     </div>
@@ -2483,7 +2495,7 @@ const STR = {
     pasteDesc:"カメラが使えないときは、相手のコードを貼り付けてね。",
     import:"コードを読み込む", interact:"🤝 交流する", breed:"💕 交配する", close:"とじる",
     nameTitle:"名前をつけてあげて", nameDesc:"生まれたばかりの子に名前をつけよう。", ok:"決定",
-    gameTitle:"どっちに隠れてる？",
+    gameTitle:"ほしキャッチ！",
     hunger:"満腹", happy:"ごきげん", clean:"きれい", energy:"げんき",
     stages:["たまご","ベビー","こども","おとな"],
     age:(d,h)=> d>0?`${d}日${h}時間`:`${h}時間`,
@@ -2509,6 +2521,24 @@ const STR = {
     friendEntry:(n,c)=>`${n}（${c}回）`,
     tapEgg:n=>`あと${n}回タップで生まれるかも`,
     weight:w=>`${w}g`,
+    goCalc:"けいさんマスター", goKanji:"かんじマスター",
+    foodTitleMeal:"🍚 ごはんをあげる", foodTitleSnack:"🍰 おやつをあげる",
+    pointsNow:n=>`⭐ ポイント: ${n}`,
+    foodHint:"ポイントは「けいさんマスター」「かんじマスター」で集めた星だよ。高得点を取ると上のランクの食事が解禁されるよ。",
+    mealNames:["ふつうごはん","ごちそう","王様のフルコース"],
+    snackNames:["クッキー","ケーキ","特製パフェ"],
+    cost:n=>`⭐${n}`,
+    lockRank2:"ベスト8問以上（漢字は16問）で解禁",
+    lockRank3:"満点（10問／漢字20問）で解禁",
+    msgNoPoints:"ポイントが足りないよ。マスターで星を集めてね",
+    msgLocked:"まだ解禁されてないよ",
+    msgRareEvo:"✨ レア進化した！", msgSparkleEvo:"✨ きらきら進化した！",
+    evoNames:["","きらきら","レア"],
+    gameTitle2:"ほしキャッチ！",
+    gameHow:"指やマウスでペットを動かして、落ちてくる星や食べ物をキャッチ！うんちは避けてね",
+    gameScore:(s,sec)=>`スコア ${s}　のこり ${sec}秒`,
+    gameDone2:s=>`おわり！スコア ${s}`,
+    rarePt:n=>`レア度 ${n}`,
   },
   en:{
     feed:"Meal", snack:"Snack", play:"Play", bath:"Bath", sleep:"Sleep", wake:"Wake",
@@ -2520,7 +2550,7 @@ const STR = {
     pasteDesc:"No camera? Paste your friend's code here.",
     import:"Load code", interact:"🤝 Play together", breed:"💕 Breed", close:"Close",
     nameTitle:"Name your pet", nameDesc:"Give the newborn a name.", ok:"OK",
-    gameTitle:"Which side is it hiding?",
+    gameTitle:"Star Catch!",
     hunger:"Fullness", happy:"Mood", clean:"Clean", energy:"Energy",
     stages:["Egg","Baby","Child","Adult"],
     age:(d,h)=> d>0?`${d}d ${h}h`:`${h}h`,
@@ -2546,6 +2576,24 @@ const STR = {
     friendEntry:(n,c)=>`${n} (${c})`,
     tapEgg:n=>`Tap ${n} more times…`,
     weight:w=>`${w}g`,
+    goCalc:"CalcMaster", goKanji:"KanjiMaster",
+    foodTitleMeal:"🍚 Give a meal", foodTitleSnack:"🍰 Give a snack",
+    pointsNow:n=>`⭐ Points: ${n}`,
+    foodHint:"Points are stars earned in CalcMaster and KanjiMaster. High scores unlock higher-rank food.",
+    mealNames:["Plain meal","Feast","Royal full course"],
+    snackNames:["Cookie","Cake","Special parfait"],
+    cost:n=>`⭐${n}`,
+    lockRank2:"Unlock: best 8+ (Kanji 16+)",
+    lockRank3:"Unlock: perfect score (10 / Kanji 20)",
+    msgNoPoints:"Not enough points. Earn stars in the Master apps",
+    msgLocked:"Not unlocked yet",
+    msgRareEvo:"✨ Rare evolution!", msgSparkleEvo:"✨ Sparkle evolution!",
+    evoNames:["","Sparkle","Rare"],
+    gameTitle2:"Star Catch!",
+    gameHow:"Move your pet with finger or mouse to catch stars and food. Avoid the poop!",
+    gameScore:(s,sec)=>`Score ${s} · ${sec}s left`,
+    gameDone2:s=>`Done! Score ${s}`,
+    rarePt:n=>`Rarity ${n}`,
   }
 };
 const t = ()=>STR[lang];
@@ -2574,14 +2622,18 @@ function newPet(genes, parents){
     bornAt:Date.now(), hatchTaps:0, hatched:false,
     hunger:70, happy:70, clean:90, energy:80,
     poops:0, sick:false, sleeping:false, snacks:0,
-    careScore:0, dead:false
+    careScore:0, dead:false, rarePoints:0, evoForm:0
   };
 }
 function loadState(){
   try{ state = JSON.parse(localStorage.getItem(SAVE_KEY)); }catch(e){ state = null; }
   if(!state || !state.pets || !state.pets.length){
-    state = {pets:[newPet(randomGenes())], active:0, friends:{}, lastTick:Date.now(), stars:0};
+    state = {pets:[newPet(randomGenes())], active:0, friends:{}, lastTick:Date.now(), stars:0,
+             foodSpent:0, giftGiven:true};
   }
+  state.foodSpent = state.foodSpent||0;
+  if(!state.giftGiven) state.giftGiven = true; // one-time 30pt gift
+  state.pets.forEach(p=>{ p.rarePoints=p.rarePoints||0; p.evoForm=p.evoForm||0; });
   applyElapsed();
   save();
 }
@@ -2648,7 +2700,8 @@ let animT = 0, blinkUntil = 0, partnerDraw = null;
 
 function drawPet(ctx, p, cx, cy, scale, opts={}){
   const g = p.genes, stage = opts.stage!==undefined ? opts.stage : stageOf(p);
-  const hue = g[1]*30;
+  const evo = opts.evo!==undefined ? opts.evo : (p.evoForm||0);
+  const hue = evo===2 && !opts.still ? (animT*50)%360 : g[1]*30;
   const body = `hsl(${hue},75%,72%)`, dark = `hsl(${hue},65%,52%)`, light = `hsl(${hue},85%,88%)`;
   const sizeMul = [0,0.62,0.82,1][stage] || 1;
   const bounce = opts.still ? 0 : Math.abs(Math.sin(animT*3 + (opts.phase||0)))*8*scale;
@@ -2733,6 +2786,21 @@ function drawPet(ctx, p, cx, cy, scale, opts={}){
     ctx.quadraticCurveTo(7,23,14,14); ctx.stroke(); }
   else if(g[5]===3){ ctx.beginPath(); ctx.arc(0,16,4.5,0,Math.PI*2); ctx.stroke(); }
   else{ ctx.beginPath(); ctx.moveTo(-13,13); ctx.quadraticCurveTo(0,26,13,13); ctx.stroke(); }
+  // evolution decorations
+  if(evo>=1){
+    ctx.font = "26px sans-serif"; ctx.textAlign = "center";
+    const n = evo===2 ? 6 : 3;
+    for(let i=0;i<n;i++){
+      const a = animT*1.6 + i*(Math.PI*2/n);
+      ctx.fillText("✨", Math.cos(a)*104, Math.sin(a)*78-16);
+    }
+    ctx.textAlign = "left";
+  }
+  if(evo===2){
+    ctx.font = "46px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("👑", 0, -bh-26);
+    ctx.textAlign = "left";
+  }
   ctx.restore();
 }
 
@@ -2798,12 +2866,14 @@ function setMsg(text){ $("msg").textContent = text; }
 
 function render(){
   const p = pet(), stage = stageOf(p);
+  const evoMsg = checkEvolution(p);
+  if(evoMsg){ save(); setTimeout(()=>setMsg(evoMsg), 50); }
   $("petName").textContent = p.hatched ? (p.name || "???") : "🥚";
   const ageMs = Date.now()-p.bornAt;
   const d = Math.floor(ageMs/86400000), h = Math.floor(ageMs%86400000/3600000);
   $("petInfo").textContent = p.dead ? "⭐" :
     stage===0 ? t().eggInfo :
-    `${t().stages[stage]} · ${t().age(d,h)} · ${t().weight(10+stage*18+ (p.genes[0]*3))}`;
+    `${t().stages[stage]}${p.evoForm?("・"+t().evoNames[p.evoForm]+"✨"):""} · ${t().age(d,h)} · ${t().weight(10+stage*18+ (p.genes[0]*3))} · ${t().rarePt(p.rarePoints||0)}`;
   const stats = [
     ["hunger",p.hunger,"#ffb84d"],["happy",p.happy,"#ff7d9c"],
     ["clean",p.clean,"#4dc3ff"],["energy",p.energy,"#7dd87d"]];
@@ -2852,20 +2922,108 @@ function afterAction(msg){
   checkHealth(p, 0);
   save(); render(); if(msg) setMsg(msg);
 }
-$("feedBtn").onclick = ()=>{
-  if(!guard()) return; const p = pet();
-  if(p.hunger > 92){ setMsg(t().msgFull); sfx.bad(); return; }
-  p.hunger = clamp(p.hunger+34,0,100); p.energy = clamp(p.energy+4,0,100);
-  if(Math.random()<0.4) p.poops = clamp(p.poops+1,0,4);
-  sfx.eat(); afterAction(t().msgFeed);
-};
-$("snackBtn").onclick = ()=>{
-  if(!guard()) return; const p = pet();
-  p.happy = clamp(p.happy+16,0,100); p.hunger = clamp(p.hunger+8,0,100);
-  p.snacks++;
-  if(p.snacks>=4){ p.sick = true; p.snacks = 0; sfx.bad(); afterAction(t().msgSick); return; }
-  sfx.happy(); afterAction(t().msgSnack);
-};
+/* ---------------- food from CalcMaster / KanjiMaster stars ---------------- */
+function lsJSON(key, fallback){
+  try{ const v = JSON.parse(localStorage.getItem(key)); return v===null||v===undefined ? fallback : v; }
+  catch(e){ return fallback; }
+}
+function masterStats(){
+  // Same origin (kurimob-cmd.github.io) => can read the Master apps' stars/bests.
+  const calcStars = Number(lsJSON("calcmaster.stars.v1", 0)) || 0;
+  const calcBest = lsJSON("calcmaster.best.v1", {});
+  let calcBestCorrect = 0;
+  Object.values(calcBest).forEach(b=>{ if(b && b.correct>calcBestCorrect) calcBestCorrect = b.correct; });
+  let kanjiStars = 0, kanjiBestCorrect = 0;
+  const profiles = lsJSON("kanjimaster.profiles.v2", []);
+  (Array.isArray(profiles)?profiles:[]).forEach(pr=>{
+    const d = lsJSON("kanjimaster.data."+pr.id+".v2", null);
+    if(!d) return;
+    kanjiStars += Number(d.stars)||0;
+    Object.values(d.best||{}).forEach(b=>{ if(b && b.correct>kanjiBestCorrect) kanjiBestCorrect = b.correct; });
+  });
+  return {stars: calcStars+kanjiStars, calcBestCorrect, kanjiBestCorrect};
+}
+function foodPoints(){
+  const gift = state.giftGiven ? 30 : 0;
+  return Math.max(0, masterStats().stars + gift - (state.foodSpent||0));
+}
+const MEALS = [
+  {emoji:"🍚", cost:5,  hunger:30, happy:2,  rare:0},
+  {emoji:"🍱", cost:15, hunger:45, happy:8,  rare:1},
+  {emoji:"👑", cost:30, hunger:62, happy:16, rare:3},
+];
+const SNACKS = [
+  {emoji:"🍪", cost:5,  hunger:4,  happy:14, rare:0},
+  {emoji:"🍰", cost:15, hunger:6,  happy:24, rare:1},
+  {emoji:"🍨", cost:30, hunger:8,  happy:38, rare:3},
+];
+function rankUnlocked(rank){
+  if(rank===0) return true;
+  const m = masterStats();
+  if(rank===1) return m.calcBestCorrect>=8 || m.kanjiBestCorrect>=16;
+  return m.calcBestCorrect>=10 || m.kanjiBestCorrect>=20;
+}
+let foodType = "meal";
+function openFood(type){
+  if(!guard()) return;
+  foodType = type;
+  const items = type==="meal" ? MEALS : SNACKS;
+  const names = type==="meal" ? t().mealNames : t().snackNames;
+  $("foodTitle").textContent = type==="meal" ? t().foodTitleMeal : t().foodTitleSnack;
+  $("foodPoints").textContent = t().pointsNow(foodPoints());
+  $("foodHint").textContent = t().foodHint;
+  $("foodList").innerHTML = items.map((it,i)=>{
+    const unlocked = rankUnlocked(i);
+    const afford = foodPoints() >= it.cost;
+    const lock = unlocked ? "" : `<div style="font-size:11px;color:var(--muted)">🔒 ${i===1?t().lockRank2:t().lockRank3}</div>`;
+    return `<button class="abtn" data-rank="${i}" ${(!unlocked||!afford)?"disabled":""}
+      style="display:flex;align-items:center;gap:12px;text-align:left;padding:12px 16px">
+      <span style="font-size:30px">${it.emoji}</span>
+      <span style="flex:1"><b>${names[i]}</b>${lock}</span>
+      <span>${t().cost(it.cost)}</span></button>`;
+  }).join("");
+  document.querySelectorAll("#foodList [data-rank]").forEach(el=>{
+    el.onclick = ()=>giveFood(+el.dataset.rank);
+  });
+  $("foodModal").classList.add("open");
+}
+function giveFood(rank){
+  const p = pet();
+  const it = (foodType==="meal" ? MEALS : SNACKS)[rank];
+  if(!rankUnlocked(rank)){ toast(t().msgLocked); return; }
+  if(foodPoints() < it.cost){ toast(t().msgNoPoints); return; }
+  if(foodType==="meal" && p.hunger > 94){ setMsg(t().msgFull); sfx.bad(); return; }
+  state.foodSpent = (state.foodSpent||0) + it.cost;
+  p.hunger = clamp(p.hunger + it.hunger, 0, 100);
+  p.happy = clamp(p.happy + it.happy, 0, 100);
+  p.energy = clamp(p.energy + 3, 0, 100);
+  if(foodType==="meal" && Math.random()<0.4) p.poops = clamp(p.poops+1,0,4);
+  if(foodType==="snack"){
+    p.snacks++;
+    if(p.snacks>=4){ p.sick = true; p.snacks = 0; }
+  }
+  p.rarePoints = (p.rarePoints||0) + it.rare;
+  $("foodModal").classList.remove("open");
+  sfx.eat();
+  const evoMsg = checkEvolution(p);
+  afterAction(evoMsg || (foodType==="meal" ? t().msgFeed : t().msgSnack));
+}
+function checkEvolution(p){
+  if(stageOf(p) !== 3) return null;
+  const form = p.rarePoints>=10 ? 2 : (p.rarePoints>=5 ? 1 : 0);
+  if(form > (p.evoForm||0)){
+    p.evoForm = form;
+    sfx.hatch();
+    return form===2 ? t().msgRareEvo : t().msgSparkleEvo;
+  }
+  return null;
+}
+$("feedBtn").onclick = ()=>openFood("meal");
+$("snackBtn").onclick = ()=>openFood("snack");
+$("foodCloseBtn").onclick = ()=>$("foodModal").classList.remove("open");
+$("goCalcBtn").onclick = ()=>window.open("https://kurimob-cmd.github.io/CalcMaster/","_blank");
+$("goKanjiBtn").onclick = ()=>window.open("https://kurimob-cmd.github.io/KanjiMaster/","_blank");
+
 $("bathBtn").onclick = ()=>{
   if(!guard()) return; const p = pet();
   p.clean = 100; p.poops = 0; p.happy = clamp(p.happy+6,0,100);
@@ -2919,37 +3077,88 @@ $("nameOkBtn").onclick = ()=>{
   save(); render();
 };
 
-/* ---------------- mini game ---------------- */
+/* ---------------- mini game: star catch ---------------- */
 let game = null;
 $("playBtn").onclick = ()=>{
   if(!guard()) return;
-  game = {round:1, score:0};
   $("gameModal").classList.add("open");
-  $("gameMsg").textContent = t().gameRound(1,0);
+  startCatchGame();
 };
-function gameGuess(side){
-  if(!game) return;
-  const answer = rand(2);
-  const hit = side === answer;
-  if(hit) game.score++;
-  sfx[hit?"happy":"bad"]();
-  if(game.round >= 5){
-    const p = pet();
-    p.happy = clamp(p.happy + game.score*7, 0, 100);
-    p.energy = clamp(p.energy - 8, 0, 100);
-    p.hunger = clamp(p.hunger - 5, 0, 100);
-    $("gameMsg").textContent = t().gameDone(game.score);
-    afterAction(t().gameDone(game.score));
-    game = null;
-    setTimeout(()=>$("gameModal").classList.remove("open"), 1100);
-  }else{
-    game.round++;
-    $("gameMsg").textContent = (hit?t().gameHit:t().gameMiss) + " " + t().gameRound(game.round, game.score);
-  }
+function startCatchGame(){
+  const canvas = $("gameCanvas"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  game = {score:0, items:[], x:W/2, targetX:W/2, start:performance.now(), lastSpawn:0, raf:0, over:false};
+  $("gameMsg").textContent = t().gameHow;
+  const move = e=>{
+    const r = canvas.getBoundingClientRect();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+    game.targetX = clamp((cx-r.left)/r.width*W, 40, W-40);
+  };
+  canvas.onpointermove = move;
+  canvas.onpointerdown = move;
+  const ITEMS = [
+    {e:"⭐", s:3, w:30}, {e:"🍎", s:2, w:25}, {e:"🍰", s:4, w:12},
+    {e:"🍬", s:1, w:23}, {e:"💩", s:-3, w:10},
+  ];
+  const pickItem = ()=>{
+    let r = Math.random()*100;
+    for(const it of ITEMS){ if((r-=it.w)<0) return it; }
+    return ITEMS[0];
+  };
+  const frame = now=>{
+    if(!game || game.over) return;
+    const elapsed = (now-game.start)/1000;
+    const left = Math.max(0, 25-elapsed);
+    if(now-game.lastSpawn > Math.max(300, 520-elapsed*9)){
+      game.lastSpawn = now;
+      game.items.push({x:30+Math.random()*(W-60), y:-30, vy:2.2+elapsed*0.09+Math.random(),
+                       ...pickItem()});
+    }
+    game.x += (game.targetX-game.x)*0.25;
+    const grad = ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,"#cdeffd"); grad.addColorStop(1,"#fdf3e3");
+    ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = "#b8e6a0";
+    ctx.beginPath(); ctx.ellipse(W/2,H+30,W*0.75,70,0,Math.PI,Math.PI*2); ctx.fill();
+    ctx.font = "34px sans-serif"; ctx.textAlign = "center";
+    game.items = game.items.filter(it=>{
+      it.y += it.vy;
+      ctx.fillText(it.e, it.x, it.y);
+      const caught = it.y > H-96 && it.y < H-30 && Math.abs(it.x-game.x) < 52;
+      if(caught){
+        game.score = Math.max(0, game.score + it.s);
+        if(it.s>0) beep(700+game.score*18, 0.09); else sfx.bad();
+        return false;
+      }
+      return it.y < H+40;
+    });
+    ctx.textAlign = "left";
+    drawPet(ctx, pet(), game.x, H-58, 0.62, {evo:pet().evoForm});
+    $("gameMsg").textContent = t().gameScore(game.score, Math.ceil(left));
+    if(left<=0){ endCatchGame(); return; }
+    game.raf = requestAnimationFrame(frame);
+  };
+  game.raf = requestAnimationFrame(frame);
 }
-$("gameLeft").onclick = ()=>gameGuess(0);
-$("gameRight").onclick = ()=>gameGuess(1);
-$("gameCloseBtn").onclick = ()=>{ game=null; $("gameModal").classList.remove("open"); };
+function endCatchGame(){
+  if(!game) return;
+  game.over = true;
+  cancelAnimationFrame(game.raf);
+  const score = game.score;
+  const p = pet();
+  p.happy = clamp(p.happy + Math.min(40, score*1.6), 0, 100);
+  p.energy = clamp(p.energy - 8, 0, 100);
+  p.hunger = clamp(p.hunger - 5, 0, 100);
+  $("gameMsg").textContent = t().gameDone2(score);
+  sfx.happy();
+  afterAction(t().gameDone2(score));
+  game = null;
+  setTimeout(()=>$("gameModal").classList.remove("open"), 1300);
+}
+$("gameCloseBtn").onclick = ()=>{
+  if(game){ game.over = true; cancelAnimationFrame(game.raf); game = null; }
+  $("gameModal").classList.remove("open");
+};
 
 /* ---------------- communication (QR) ---------------- */
 function petCode(p){
