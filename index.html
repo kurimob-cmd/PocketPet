@@ -6,8 +6,8 @@
 <title>ポケットペット PocketPet</title>
 <style>
   :root{
-    --bg:#fff6ec; --card:#ffffff; --text:#3d2c29; --muted:#9a7f76;
-    --accent:#ff7d9c; --accent2:#ffb84d; --border:#f3ddd2; --lcd:#fdf3e3;
+    --bg:#fff0f6; --card:#ffffff; --text:#5c3a4a; --muted:#b08a9a;
+    --accent:#ff8fb5; --accent2:#ffb84d; --border:#f6d7e4; --lcd:#fff7fa;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; background:var(--bg);
@@ -18,7 +18,7 @@
   #langBtn{background:var(--card); border:1px solid var(--border); border-radius:999px;
     padding:6px 14px; font-size:13px; cursor:pointer; color:var(--text);}
   main{width:100%; max-width:520px;}
-  .shell{background:linear-gradient(160deg,#ffd9e4,#ffb3c8);
+  .shell{background:linear-gradient(160deg,#ffe0ee,#ffc2dd 55%,#e3c8ff);
     border-radius:170px 170px 40px 40px/130px 130px 40px 40px;
     padding:42px 26px 26px; margin-top:14px; box-shadow:0 12px 32px rgba(255,125,156,.35), inset 0 -8px 18px rgba(0,0,0,.06);}
   .lcd{background:var(--lcd); border-radius:22px; padding:10px; box-shadow:inset 0 3px 10px rgba(0,0,0,.12);}
@@ -34,7 +34,7 @@
   .stat{font-size:12px;}
   .stat .bar{height:9px; background:#f0e2d8; border-radius:99px; overflow:hidden; margin-top:2px;}
   .stat .fill{height:100%; border-radius:99px; transition:width .4s;}
-  .actions{display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-top:16px;}
+  .actions{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:16px;}
   .abtn{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:11px 2px;
     font-size:13px; cursor:pointer; color:var(--text); text-align:center;}
   .abtn .emoji{display:block; font-size:22px; margin-bottom:2px;}
@@ -97,6 +97,7 @@
     <button class="abtn" id="sleepBtn"><span class="emoji">🌙</span><span data-i18n="sleep">ねんね</span></button>
     <button class="abtn" id="medBtn"><span class="emoji">💊</span><span data-i18n="med">くすり</span></button>
     <button class="abtn primary" id="commBtn"><span class="emoji">📡</span><span data-i18n="comm">つうしん</span></button>
+    <button class="abtn" id="zukanBtn"><span class="emoji">📖</span><span data-i18n="zukan">ずかん</span></button>
     <button class="abtn" id="newEggBtn"><span class="emoji">🥚</span><span data-i18n="newEgg">あたらしい卵</span></button>
   </div>
 
@@ -169,6 +170,18 @@
     <canvas id="gameCanvas" width="360" height="420" style="width:100%;border-radius:14px;background:linear-gradient(#cdeffd,#fdf3e3);touch-action:none;margin-top:10px"></canvas>
     <div class="btnrow" style="justify-content:center">
       <button class="btn" id="gameCloseBtn" data-i18n="close">とじる</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="zukanModal">
+  <div class="modalbox" style="max-width:480px">
+    <h2 data-i18n="zukanTitle">📖 ずかん</h2>
+    <p id="zukanCount"></p>
+    <div id="zukanGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"></div>
+    <div id="zukanDetail" style="margin-top:14px"></div>
+    <div class="btnrow" style="justify-content:center">
+      <button class="btn" id="zukanCloseBtn" data-i18n="close">とじる</button>
     </div>
   </div>
 </div>
@@ -2539,6 +2552,10 @@ const STR = {
     gameScore:(s,sec)=>`スコア ${s}　のこり ${sec}秒`,
     gameDone2:s=>`おわり！スコア ${s}`,
     rarePt:n=>`レア度 ${n}`,
+    zukan:"ずかん", zukanTitle:"📖 ずかん",
+    zukanCount:(a,b)=>`${a} / ${b} しゅるい発見`,
+    zukanUnknown:"？？？",
+    zukanSeen:(c,d)=>`${c}回出会った・最初は${d}`,
   },
   en:{
     feed:"Meal", snack:"Snack", play:"Play", bath:"Bath", sleep:"Sleep", wake:"Wake",
@@ -2594,6 +2611,10 @@ const STR = {
     gameScore:(s,sec)=>`Score ${s} · ${sec}s left`,
     gameDone2:s=>`Done! Score ${s}`,
     rarePt:n=>`Rarity ${n}`,
+    zukan:"Dex", zukanTitle:"📖 Pet Dex",
+    zukanCount:(a,b)=>`${a} / ${b} species found`,
+    zukanUnknown:"???",
+    zukanSeen:(c,d)=>`Met ${c} times · first ${d}`,
   }
 };
 const t = ()=>STR[lang];
@@ -2610,6 +2631,40 @@ function breedGenes(a,b){
     }
     return g;
   });
+}
+
+/* ---------------- species ---------------- */
+// ears gene: 0=とり 1=くま 2=ねこ 3=うさぎ / body gene: 0=もち 1=ゆめ 2=ほし 3=あめ
+const SPECIES = [
+  // [name, classification, description]
+  [["もちぴよ","もちどり","まんまるで、もちもち。あまいものが大好き。"],
+   ["ゆめぴよ","ゆめどり","ふわふわ浮かんで夢の中を飛ぶと言われている。"],
+   ["ほしぴよ","ほしどり","夜になると羽がほんのり光る。"],
+   ["あめぴよ","あめどり","雨の日が大好き。水たまりで遊ぶ。"]],
+  [["もちくま","もちくま","抱き心地バツグン。はちみつと昼寝が生きがい。"],
+   ["ゆめくま","ゆめくま","いつも眠そう。夢の中でおやつを食べている。"],
+   ["ほしくま","ほしくま","星空を見上げるのが好きなロマンチスト。"],
+   ["あめくま","あめくま","雨音を聞くと落ち着く。傘コレクター。"]],
+  [["もちねこ","もちねこ","ほっぺがもちもち。気まぐれだけど甘えんぼ。"],
+   ["ゆめねこ","ゆめねこ","まどろみの中でしあわせそうに笑う。"],
+   ["ほしねこ","ほしねこ","夜更かしが得意。月明かりで毛づくろい。"],
+   ["あめねこ","あめねこ","雨の日の窓辺が定位置。しっぽでリズムを取る。"]],
+  [["もちうさ","もちうさぎ","耳がふわふわ。にんじんケーキに目がない。"],
+   ["ゆめうさ","ゆめうさぎ","跳ねるたびに夢のかけらが舞うらしい。"],
+   ["ほしうさ","ほしうさぎ","流れ星を見つけると願いごとをする。"],
+   ["あめうさ","あめうさぎ","あじさい色の耳が自慢。雨上がりが一番元気。"]],
+];
+function speciesOf(genes){ return SPECIES[genes[3]][genes[0]]; }
+function speciesId(genes){ return genes[3]*4 + genes[0]; }
+function representativeGenes(id){
+  const ears = Math.floor(id/4), body = id%4;
+  return [body, (id*5+2)%12, id%4, ears, 3, 2, 1, id%3];
+}
+function registerZukan(genes){
+  state.zukan = state.zukan || {};
+  const id = speciesId(genes);
+  if(!state.zukan[id]) state.zukan[id] = {count:0, first:new Date().toISOString().slice(0,10)};
+  state.zukan[id].count++;
 }
 
 /* ---------------- state ---------------- */
@@ -2634,6 +2689,8 @@ function loadState(){
   state.foodSpent = state.foodSpent||0;
   if(!state.giftGiven) state.giftGiven = true; // one-time 30pt gift
   state.pets.forEach(p=>{ p.rarePoints=p.rarePoints||0; p.evoForm=p.evoForm||0; });
+  state.zukan = state.zukan || {};
+  state.pets.forEach(p=>{ if(p.hatched && !state.zukan[speciesId(p.genes)]) registerZukan(p.genes); });
   applyElapsed();
   save();
 }
@@ -2698,107 +2755,181 @@ const sfx = {
 const screen = $("screen"), sctx = screen.getContext("2d");
 let animT = 0, blinkUntil = 0, partnerDraw = null;
 
+function drawHeart(ctx, x, y, s, color){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0,4);
+  ctx.bezierCurveTo(-7,-3,-3,-9,0,-4);
+  ctx.bezierCurveTo(3,-9,7,-3,0,4);
+  ctx.fill(); ctx.restore();
+}
 function drawPet(ctx, p, cx, cy, scale, opts={}){
   const g = p.genes, stage = opts.stage!==undefined ? opts.stage : stageOf(p);
   const evo = opts.evo!==undefined ? opts.evo : (p.evoForm||0);
   const hue = evo===2 && !opts.still ? (animT*50)%360 : g[1]*30;
-  const body = `hsl(${hue},75%,72%)`, dark = `hsl(${hue},65%,52%)`, light = `hsl(${hue},85%,88%)`;
-  const sizeMul = [0,0.62,0.82,1][stage] || 1;
+  const body = `hsl(${hue},78%,82%)`, dark = `hsl(${hue},62%,64%)`, light = `hsl(${hue},88%,93%)`;
+  const pink = "#ffb3cd";
+  const sizeMul = [0,0.6,0.82,1][stage] || 1;
   const bounce = opts.still ? 0 : Math.abs(Math.sin(animT*3 + (opts.phase||0)))*8*scale;
-  const y = cy - bounce;
+  const squash = opts.still ? 1 : 1 + Math.sin(animT*6 + (opts.phase||0))*0.02;
   ctx.save();
-  ctx.translate(cx, y);
-  ctx.scale(scale*sizeMul, scale*sizeMul);
-  if(stage===0){ // egg
+  ctx.translate(cx, cy-bounce);
+  ctx.scale(scale*sizeMul*squash, scale*sizeMul/squash);
+  if(opts.silhouette){
+    ctx.fillStyle = "#d9c6d4";
+    ctx.beginPath(); ctx.ellipse(0,0,84,78,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 52px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("?", 0, 18); ctx.textAlign = "left";
+    ctx.restore(); return;
+  }
+  if(stage===0){ // egg with ribbon
     const wob = opts.still?0:Math.sin(animT*2.2)*0.06;
     ctx.rotate(wob);
-    ctx.fillStyle = "#fff8ee";
+    ctx.fillStyle = "#fff8fc";
     ctx.strokeStyle = dark; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.ellipse(0,0,62,80,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = body;
     [[-28,-30,13],[24,-8,16],[-12,34,12],[30,42,10]].forEach(([x,yy,r])=>{
       ctx.beginPath(); ctx.arc(x,yy,r,0,Math.PI*2); ctx.fill();
     });
+    drawHeart(ctx, 0, 6, 2.2, pink);
+    // ribbon
+    ctx.fillStyle = "#ff8fb5";
+    ctx.beginPath(); ctx.ellipse(-16,-76,17,10,-0.5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(16,-76,17,10,0.5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0,-76,7,0,Math.PI*2); ctx.fill();
     ctx.restore(); return;
   }
-  // tail
-  if(g[7]===1){ ctx.fillStyle=dark; ctx.beginPath(); ctx.ellipse(78,38,26,13,0.6,0,Math.PI*2); ctx.fill(); }
-  if(g[7]===2){ ctx.strokeStyle=dark; ctx.lineWidth=9; ctx.lineCap="round";
-    ctx.beginPath(); ctx.moveTo(70,44); ctx.quadraticCurveTo(112,20,104,-22); ctx.stroke(); }
-  // ears
-  ctx.fillStyle = body; ctx.strokeStyle = dark; ctx.lineWidth = 4;
-  if(g[3]===1){ [-52,52].forEach(x=>{ ctx.beginPath(); ctx.arc(x,-72,24,0,Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle=light; ctx.beginPath(); ctx.arc(x,-72,12,0,Math.PI*2); ctx.fill(); ctx.fillStyle=body; }); }
-  if(g[3]===2){ [-46,46].forEach(x=>{ ctx.beginPath(); ctx.moveTo(x-22,-62); ctx.lineTo(x,-116); ctx.lineTo(x+22,-62);
-    ctx.closePath(); ctx.fill(); ctx.stroke(); }); }
-  if(g[3]===3){ [-58,58].forEach(x=>{ ctx.beginPath(); ctx.ellipse(x,-96,17,44,x<0?-0.25:0.25,0,Math.PI*2);
-    ctx.fill(); ctx.stroke(); ctx.fillStyle=light;
-    ctx.beginPath(); ctx.ellipse(x,-96,8,30,x<0?-0.25:0.25,0,Math.PI*2); ctx.fill(); ctx.fillStyle=body; }); }
-  // body shapes
-  const shapes = [[86,80],[72,94],[98,70],[80,86]];
+  const shapes = [[88,80],[74,94],[100,70],[82,86]];
   const [bw,bh] = shapes[g[0]];
+  // ears / tuft
+  ctx.fillStyle = body; ctx.strokeStyle = dark; ctx.lineWidth = 4;
+  if(g[3]===0){ // bird tuft
+    ctx.strokeStyle = dark; ctx.lineWidth = 7; ctx.lineCap = "round";
+    [-16,0,16].forEach((x,i)=>{
+      ctx.beginPath(); ctx.moveTo(x*0.5,-bh+8);
+      ctx.quadraticCurveTo(x,-bh-24, x+(i-1)*8, -bh-34); ctx.stroke();
+    });
+    ctx.lineWidth = 4;
+  }
+  if(g[3]===1){ [-54,54].forEach(x=>{ // bear ears
+    ctx.fillStyle=body; ctx.beginPath(); ctx.arc(x,-bh+14,26,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=pink; ctx.beginPath(); ctx.arc(x,-bh+14,13,0,Math.PI*2); ctx.fill(); }); }
+  if(g[3]===2){ [-48,48].forEach(x=>{ // cat ears
+    ctx.fillStyle=body; ctx.beginPath();
+    ctx.moveTo(x-24,-bh+26); ctx.lineTo(x,-bh-34); ctx.lineTo(x+24,-bh+26);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=pink; ctx.beginPath();
+    ctx.moveTo(x-11,-bh+20); ctx.lineTo(x,-bh-16); ctx.lineTo(x+11,-bh+20);
+    ctx.closePath(); ctx.fill(); }); }
+  if(g[3]===3){ [-40,40].forEach(x=>{ // bunny ears
+    ctx.fillStyle=body; ctx.beginPath();
+    ctx.ellipse(x,-bh-38,19,52,x<0?-0.18:0.18,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=pink; ctx.beginPath();
+    ctx.ellipse(x,-bh-38,9,36,x<0?-0.18:0.18,0,Math.PI*2); ctx.fill(); }); }
+  // arms
+  ctx.fillStyle = body; ctx.strokeStyle = dark;
+  [-1,1].forEach(s=>{
+    ctx.beginPath(); ctx.ellipse(s*(bw-2),26,17,26,s*0.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  });
+  // body
   ctx.fillStyle = body;
   ctx.beginPath(); ctx.ellipse(0,0,bw,bh,0,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle = dark; ctx.lineWidth = 4; ctx.stroke();
   // pattern
   ctx.save();
   ctx.beginPath(); ctx.ellipse(0,0,bw,bh,0,0,Math.PI*2); ctx.clip();
-  if(g[2]===1){ ctx.fillStyle=light;
-    [[-44,-40,20],[38,-58,15],[52,26,18],[-58,34,14]].forEach(([x,yy,r])=>{
+  if(g[2]===1){ ctx.fillStyle="rgba(255,255,255,.75)";
+    [[-46,-42,19],[40,-58,14],[54,24,17],[-58,32,13],[6,-70,11]].forEach(([x,yy,r])=>{
       ctx.beginPath(); ctx.arc(x,yy,r,0,Math.PI*2); ctx.fill(); }); }
-  if(g[2]===2){ ctx.fillStyle=dark; ctx.globalAlpha=0.35;
-    [-52,-20,12].forEach(yy=>ctx.fillRect(-bw,yy,bw*2,13)); ctx.globalAlpha=1; }
-  if(g[2]===3){ ctx.fillStyle="#fff8ee";
-    ctx.beginPath(); ctx.ellipse(0,44,bw*0.55,bh*0.5,0,0,Math.PI*2); ctx.fill(); }
+  if(g[2]===2){ ctx.fillStyle=dark; ctx.globalAlpha=0.28;
+    [-54,-22,10].forEach(yy=>ctx.fillRect(-bw,yy,bw*2,12)); ctx.globalAlpha=1; }
+  if(g[2]===3){ ctx.fillStyle="#fffafd";
+    ctx.beginPath(); ctx.ellipse(0,46,bw*0.56,bh*0.5,0,0,Math.PI*2); ctx.fill();
+    drawHeart(ctx, 0, 40, 1.7, pink); }
   ctx.restore();
   // feet
   ctx.fillStyle = dark;
-  [-38,38].forEach(x=>{ ctx.beginPath(); ctx.ellipse(x,bh-2,20,10,0,0,Math.PI*2); ctx.fill(); });
-  // cheeks
-  if(g[6]===1){ ctx.fillStyle="rgba(255,120,150,.55)";
-    [-52,52].forEach(x=>{ ctx.beginPath(); ctx.ellipse(x,16,13,8,0,0,Math.PI*2); ctx.fill(); }); }
-  // eyes
+  [-36,36].forEach(x=>{ ctx.beginPath(); ctx.ellipse(x,bh-1,19,9,0,0,Math.PI*2); ctx.fill(); });
+  // blush (always) - cheek gene picks style
+  if(g[6]===1){
+    drawHeart(ctx,-56,20,1.5,"rgba(255,130,170,.75)");
+    drawHeart(ctx, 56,20,1.5,"rgba(255,130,170,.75)");
+  }else{
+    ctx.fillStyle="rgba(255,150,185,.6)";
+    [-56,56].forEach(x=>{ ctx.beginPath(); ctx.ellipse(x,20,15,9,0,0,Math.PI*2); ctx.fill(); });
+  }
+  // eyes: big & sparkly with lashes
   const sleeping = opts.sleeping, sick = opts.sick;
   const blinking = !opts.still && Date.now()<blinkUntil;
-  ctx.strokeStyle="#3d2c29"; ctx.fillStyle="#3d2c29"; ctx.lineWidth=5; ctx.lineCap="round";
-  [-30,30].forEach(x=>{
-    if(sleeping || blinking || g[4]===2){
-      ctx.beginPath(); ctx.moveTo(x-11,-14); ctx.quadraticCurveTo(x,-6,x+11,-14); ctx.stroke();
+  ctx.strokeStyle="#5c3a4a"; ctx.fillStyle="#5c3a4a"; ctx.lineWidth=5; ctx.lineCap="round";
+  [-32,32].forEach(x=>{
+    if(sleeping || blinking){
+      ctx.beginPath(); ctx.moveTo(x-12,-12); ctx.quadraticCurveTo(x,-4,x+12,-12); ctx.stroke();
     }else if(sick){
       ctx.beginPath(); ctx.moveTo(x-9,-22); ctx.lineTo(x+9,-6);
       ctx.moveTo(x+9,-22); ctx.lineTo(x-9,-6); ctx.stroke();
-    }else if(g[4]===1){
-      ctx.beginPath(); ctx.moveTo(x-11,-8); ctx.quadraticCurveTo(x,-22,x+11,-8); ctx.stroke();
-    }else if(g[4]===3){
-      ctx.beginPath(); ctx.arc(x,-14,9,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x+3,-18,3.4,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle="#3d2c29";
-    }else{
-      ctx.beginPath(); ctx.arc(x,-14,6.5,0,Math.PI*2); ctx.fill();
+    }else if(g[4]===1){ // happy arc
+      ctx.beginPath(); ctx.moveTo(x-12,-6); ctx.quadraticCurveTo(x,-22,x+12,-6); ctx.stroke();
+    }else if(g[4]===2){ // sleepy droopy
+      ctx.beginPath(); ctx.ellipse(x,-12,11,8,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x+4,-16,3.6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#5c3a4a";
+      ctx.beginPath(); ctx.moveTo(x-13,-20); ctx.quadraticCurveTo(x,-26,x+13,-20); ctx.stroke();
+    }else{ // sparkly (0 and 3)
+      ctx.beginPath(); ctx.ellipse(x,-13,12,15,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(x+4,-19,4.4,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x-4,-8,2.6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#5c3a4a";
+      // lashes
+      const dir = x<0?-1:1;
+      ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(x+dir*10,-24); ctx.lineTo(x+dir*17,-30); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x+dir*12,-18); ctx.lineTo(x+dir*20,-21); ctx.stroke();
+      ctx.lineWidth=5;
     }
   });
-  // mouth
-  ctx.strokeStyle="#3d2c29"; ctx.lineWidth=4.5;
-  if(sick){ ctx.beginPath(); ctx.moveTo(-12,26); ctx.quadraticCurveTo(0,17,12,26); ctx.stroke(); }
-  else if(g[5]===1){ ctx.fillStyle="#8a4a52"; ctx.beginPath(); ctx.ellipse(0,18,13,16,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle="#ff9db0"; ctx.beginPath(); ctx.ellipse(0,26,8,6,0,0,Math.PI*2); ctx.fill(); }
-  else if(g[5]===2){ ctx.beginPath(); ctx.moveTo(-14,14); ctx.quadraticCurveTo(-7,23,0,14);
-    ctx.quadraticCurveTo(7,23,14,14); ctx.stroke(); }
-  else if(g[5]===3){ ctx.beginPath(); ctx.arc(0,16,4.5,0,Math.PI*2); ctx.stroke(); }
-  else{ ctx.beginPath(); ctx.moveTo(-13,13); ctx.quadraticCurveTo(0,26,13,13); ctx.stroke(); }
+  // mouth: small & cute
+  ctx.strokeStyle="#5c3a4a"; ctx.lineWidth=4.5;
+  if(sick){ ctx.beginPath(); ctx.moveTo(-10,28); ctx.quadraticCurveTo(0,20,10,28); ctx.stroke(); }
+  else if(g[5]===1){ ctx.fillStyle="#c05a72"; ctx.beginPath(); ctx.ellipse(0,20,10,12,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#ff9db0"; ctx.beginPath(); ctx.ellipse(0,26,6,4.5,0,0,Math.PI*2); ctx.fill(); }
+  else if(g[5]===2){ ctx.beginPath(); ctx.moveTo(-12,16); ctx.quadraticCurveTo(-6,24,0,16);
+    ctx.quadraticCurveTo(6,24,12,16); ctx.stroke(); }
+  else if(g[5]===3){ drawHeart(ctx,0,20,1.15,"#ff8fb5"); }
+  else{ ctx.beginPath(); ctx.moveTo(-10,15); ctx.quadraticCurveTo(0,25,10,15); ctx.stroke(); }
+  // accessory (tail gene reinterpreted)
+  const ax = bw*0.52, ay = -bh+6;
+  if(g[7]===0){ // ribbon
+    ctx.fillStyle="#ff8fb5";
+    ctx.beginPath(); ctx.ellipse(ax-15,ay,16,9,-0.5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ax+15,ay,16,9,0.5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ax,ay,6.5,0,Math.PI*2); ctx.fill();
+  }else if(g[7]===1){ // flower
+    ctx.fillStyle="#ffd1e8";
+    for(let i=0;i<5;i++){
+      const a = i*Math.PI*2/5 - Math.PI/2;
+      ctx.beginPath(); ctx.arc(ax+Math.cos(a)*11, ay+Math.sin(a)*11, 9, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.fillStyle="#ffdf6b"; ctx.beginPath(); ctx.arc(ax,ay,7,0,Math.PI*2); ctx.fill();
+  }else{ // star hairpin
+    ctx.font="34px sans-serif"; ctx.textAlign="center";
+    ctx.fillText("⭐", ax, ay+12); ctx.textAlign="left";
+  }
   // evolution decorations
   if(evo>=1){
     ctx.font = "26px sans-serif"; ctx.textAlign = "center";
     const n = evo===2 ? 6 : 3;
     for(let i=0;i<n;i++){
       const a = animT*1.6 + i*(Math.PI*2/n);
-      ctx.fillText("✨", Math.cos(a)*104, Math.sin(a)*78-16);
+      ctx.fillText("✨", Math.cos(a)*106, Math.sin(a)*80-16);
     }
     ctx.textAlign = "left";
   }
   if(evo===2){
     ctx.font = "46px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("👑", 0, -bh-26);
+    ctx.fillText("👑", 0, -bh-30);
     ctx.textAlign = "left";
   }
   ctx.restore();
@@ -2873,7 +3004,7 @@ function render(){
   const d = Math.floor(ageMs/86400000), h = Math.floor(ageMs%86400000/3600000);
   $("petInfo").textContent = p.dead ? "⭐" :
     stage===0 ? t().eggInfo :
-    `${t().stages[stage]}${p.evoForm?("・"+t().evoNames[p.evoForm]+"✨"):""} · ${t().age(d,h)} · ${t().weight(10+stage*18+ (p.genes[0]*3))} · ${t().rarePt(p.rarePoints||0)}`;
+    `${speciesOf(p.genes)[0]}（${speciesOf(p.genes)[1]}）· ${t().stages[stage]}${p.evoForm?("・"+t().evoNames[p.evoForm]+"✨"):""} · ${t().age(d,h)} · ${t().rarePt(p.rarePoints||0)}`;
   const stats = [
     ["hunger",p.hunger,"#ffb84d"],["happy",p.happy,"#ff7d9c"],
     ["clean",p.clean,"#4dc3ff"],["energy",p.energy,"#7dd87d"]];
@@ -3054,6 +3185,7 @@ screen.addEventListener("pointerdown", ()=>{
   sfx.tap();
   if(p.hatchTaps >= 12){
     p.hatched = true; p.bornAt = Date.now();
+    registerZukan(p.genes);
     sfx.hatch(); save(); render(); setMsg(t().msgHatch);
     openNameModal();
   }else{
@@ -3222,6 +3354,7 @@ $("shareXBtn").onclick = ()=>{
 let partner = null;
 function meetPartner(data){
   partner = data;
+  registerZukan(data.g); save();
   $("partnerTitle").textContent = t().partnerTitle(data.n);
   const d = Math.floor((data.a||0)/24), h = (data.a||0)%24;
   $("partnerDesc").textContent = t().partnerDesc(t().stages[data.s], t().age(d,h));
@@ -3296,6 +3429,55 @@ $("scanBtn").onclick = async ()=>{
     }catch(e){}
   }, 350);
 };
+
+/* ---------------- zukan (encyclopedia) ---------------- */
+$("zukanBtn").onclick = ()=>{
+  renderZukan();
+  $("zukanModal").classList.add("open");
+};
+$("zukanCloseBtn").onclick = ()=>$("zukanModal").classList.remove("open");
+function renderZukan(){
+  const found = Object.keys(state.zukan||{}).length;
+  $("zukanCount").textContent = t().zukanCount(found, 16);
+  $("zukanGrid").innerHTML = "";
+  $("zukanDetail").innerHTML = "";
+  for(let id=0; id<16; id++){
+    const cell = document.createElement("button");
+    cell.className = "abtn";
+    cell.style.padding = "6px 2px";
+    const canvas = document.createElement("canvas");
+    canvas.width = 140; canvas.height = 140;
+    canvas.style.width = "100%";
+    const ctx = canvas.getContext("2d");
+    const known = !!(state.zukan||{})[id];
+    drawPet(ctx, {genes:representativeGenes(id)}, 70, 78, 0.52,
+            {stage:3, still:true, silhouette:!known, evo:0});
+    const label = document.createElement("div");
+    label.style.fontSize = "11px";
+    label.textContent = known ? SPECIES[Math.floor(id/4)][id%4][0] : t().zukanUnknown;
+    cell.appendChild(canvas);
+    cell.appendChild(label);
+    cell.onclick = ()=>showZukanDetail(id);
+    $("zukanGrid").appendChild(cell);
+  }
+}
+function showZukanDetail(id){
+  const known = (state.zukan||{})[id];
+  const [name, cls, desc] = SPECIES[Math.floor(id/4)][id%4];
+  const detail = $("zukanDetail");
+  detail.innerHTML = known
+    ? `<canvas id="zukanBig" width="300" height="260" style="display:block;margin:0 auto"></canvas>
+       <div style="font-weight:bold;font-size:17px">${name}</div>
+       <div style="font-size:12px;color:var(--muted)">${cls}</div>
+       <p style="margin-top:6px">${desc}</p>
+       <p style="font-size:12px">${t().zukanSeen(known.count, known.first)}</p>`
+    : `<p>${t().zukanUnknown}</p>`;
+  if(known){
+    const c = $("zukanBig");
+    drawPet(c.getContext("2d"), {genes:representativeGenes(id)}, 150, 150, 1.0,
+            {stage:3, still:true, evo:0});
+  }
+}
 
 /* ---------------- tick ---------------- */
 setInterval(()=>{
