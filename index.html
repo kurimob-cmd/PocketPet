@@ -3118,7 +3118,7 @@ function render(){
   const d = Math.floor(ageMs/86400000), h = Math.floor(ageMs%86400000/3600000);
   $("petInfo").textContent = p.dead ? "⭐" :
     stage===0 ? t().eggInfo :
-    `${speciesOf(p.genes)[0]}（${speciesOf(p.genes)[1]}）· ${t().stages[stage]}${p.evoForm?("・"+t().evoNames[p.evoForm]+"✨"):""} · ${t().age(d,h)} · ${t().rarePt(p.rarePoints||0)}`;
+    `${speciesOf(p.genes)[0]}（${speciesOf(p.genes)[1]}）· ${t().stages[stage]}${p.evoForm?("・"+t().evoNames[p.evoForm]+"✨"):""} · ${t().age(d,h)}`;
   const stats = [
     ["hunger",p.hunger,"#ffb84d"],["happy",p.happy,"#ff7d9c"],
     ["clean",p.clean,"#4dc3ff"],["energy",p.energy,"#7dd87d"]];
