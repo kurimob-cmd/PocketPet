@@ -2851,15 +2851,16 @@ function drawSparkleEye(ctx, x, y, s, hue, variant){
   ctx.restore();
 }
 function drawPet(ctx,p,cx,cy,scale,opts={}){
-  const g=p.genes, species=g[3], variant=g[0];
+  const g=p.genes, family=g[3], form=g[0];
   const stage=opts.stage!==undefined?opts.stage:stageOf(p);
   const evo=opts.evo!==undefined?opts.evo:(p.evoForm||0);
-  const s=scale*[.76,.72,.86,1][stage]||scale;
-  const bounce=opts.still?0:Math.abs(Math.sin(animT*3.2+(opts.phase||0)))*3*scale;
-  const sil=!!opts.silhouette;
-  const sprite=document.createElement("canvas"); sprite.width=48; sprite.height=48;
-  const px=sprite.getContext("2d"); px.imageSmoothingEnabled=false;
-  const palette=[
+  const size=scale*[.76,.78,.9,1][stage]||scale;
+  const bounce=opts.still?0:Math.abs(Math.sin(animT*3.2+(opts.phase||0)))*2.2*scale;
+  const silhouette=!!opts.silhouette;
+  const sprite=document.createElement("canvas");
+  sprite.width=48;sprite.height=48;
+  const px=sprite.getContext("2d");px.imageSmoothingEnabled=false;
+  const palettes=[
     ["#f6dfb9","#fff5df","#d8ad82"],["#d8c9f1","#f0e9ff","#aa96d2"],
     ["#f3c5d5","#ffeaf0","#d69aaa"],["#c5e2dc","#eaf7f2","#91bdb1"],
     ["#f2cbb5","#fff0e4","#ce9b80"],["#c8dcf3","#eaf3ff","#91afd4"],
@@ -2867,77 +2868,112 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
     ["#ecc9e1","#fbeaf5","#c99cbd"],["#bfe2ee","#e8f7fb","#8bbdca"],
     ["#e9d1c6","#fff0e9","#c49f91"],["#d9d0f1","#f1edff","#aaa0d2"]
   ];
-  const colors=palette[(g[1]||0)%palette.length];
-  const fur=sil?"#aaa3ad":colors[0], face=sil?"#c9c3cc":colors[1];
-  const outline=sil?"#77717e":"#665078", pink=sil?"#aaa3ad":"#f2aeca";
-  const R=(x,y,w,h,c)=>{px.fillStyle=c;px.fillRect(x,y,w,h);};
-  const rows=(data,color)=>{px.fillStyle=color;for(const [y,x,w] of data)px.fillRect(x,y,w,1);};
-  if(stage===0){
-    const egg=[[13,20,8],[12,16,16],[11,13,22],[10,11,26],[9,10,28],[8,11,26],[7,13,22],[6,16,16],[5,20,8]];
-    rows(egg,outline);rows(egg.map(([y,x,w])=>[y+1,x+1,w-2]),sil?"#c9c3cc":"#fff0d9");
-    if(!sil){R(17,15,3,3,"#fff");R(24,25,3,2,pink);}
-  }else{
-    // Species-specific ears, crest and tail are placed behind the connected body.
-    if(species===0){
-      R(19,3,10,8,outline);R(21,4,6,5,face);
-      R(7,29,7,8,outline);R(34,29,7,8,outline);
-      R(9,31,4,4,fur);R(35,31,4,4,fur);
-    }else if(species===1){
-      R(7,8,13,13,outline);R(28,8,13,13,outline);
-      R(9,10,9,9,face);R(30,10,9,9,face);
-      R(37,34,5,7,outline);R(38,35,3,4,fur);
-    }else if(species===2){
-      rows([[3,10,7],[4,9,9],[5,8,11],[6,8,12],[7,9,11],[8,10,9],[9,11,7]],outline);
-      rows([[3,31,7],[4,30,9],[5,29,11],[6,28,12],[7,28,11],[8,29,9],[9,30,7]],outline);
-      rows([[4,11,4],[5,10,6],[6,9,8],[7,10,7]],pink);
-      rows([[4,33,4],[5,32,6],[6,31,8],[7,31,7]],pink);
-      R(37,33,6,7,outline);R(39,32,5,5,fur);
-    }else{
-      R(9,1,10,21,outline);R(29,1,10,21,outline);
-      R(12,3,5,16,face);R(32,3,5,16,face);
-      R(13,4,3,13,pink);R(33,4,3,13,pink);
-      R(37,35,5,5,outline);R(38,36,3,3,face);
+  const colors=palettes[(g[1]||0)%palettes.length];
+  const outline=silhouette?"#77717e":"#665078";
+  const fur=silhouette?"#aaa3ad":colors[0], light=silhouette?"#c9c3cc":colors[1];
+  const shade=silhouette?"#aaa3ad":colors[2], blush=silhouette?"#aaa3ad":"#f2aeca";
+  const rect=(x,y,w,h,c)=>{px.fillStyle=c;px.fillRect(x,y,w,h);};
+  const rows=(list,c)=>{px.fillStyle=c;for(const [y,x,w] of list)px.fillRect(x,y,w,1);};
+  const inset=(list,n=1)=>list.map(([y,x,w])=>[y,x+n,w-2*n]);
+  const body=[
+    [29,19,10],[30,15,18],[31,13,22],[32,12,24],[33,12,24],
+    [34,13,22],[35,14,20],[36,15,18],[37,16,16],[38,18,12]
+  ];
+  // Tail and ears are drawn first so every appendage grows out of the body.
+  if(family===0){ // chick: tiny wings, rounded crest
+    rows([[7,20,8],[8,18,12],[9,19,10]],outline);
+    rows([[8,21,6]],silhouette?"#c9c3cc":"#f4d58c");
+    rows([[29,8,5],[30,7,6],[31,8,5]],outline);
+    rows([[29,35,5],[30,35,6],[31,35,5]],outline);
+    rows([[30,9,3],[30,36,3]],fur);
+  }else if(family===1){ // bear: small round ears
+    rows([[7,11,7],[8,9,11],[9,8,12],[10,9,11],[11,11,7]],outline);
+    rows([[7,30,7],[8,29,11],[9,28,12],[10,29,11],[11,31,7]],outline);
+    if(!silhouette){
+      rows([[9,11,5],[9,31,5]],"#e9b7c4");
     }
-    // Four clearly different head silhouettes per animal family.
-    const headRows=[
-      [[8,18,12],[9,14,20],[10,11,26],[11,9,30],[12,8,32],[13,7,34],[14,6,36],[15,6,36],[16,6,36],[17,6,36],[18,6,36],[19,6,36],[20,6,36],[21,6,36],[22,6,36],[23,6,36],[24,6,36],[25,6,36],[26,7,34],[27,7,34],[28,8,32],[29,9,30],[30,10,28],[31,12,24],[32,14,20],[33,17,14]],
-      [[8,18,12],[9,13,22],[10,10,28],[11,8,32],[12,7,34],[13,6,36],[14,6,36],[15,6,36],[16,6,36],[17,6,36],[18,6,36],[19,6,36],[20,6,36],[21,6,36],[22,6,36],[23,6,36],[24,6,36],[25,6,36],[26,6,36],[27,7,34],[28,8,32],[29,10,28],[30,12,24],[31,15,18],[32,18,12]],
-      [[9,18,12],[10,14,20],[11,11,26],[12,9,30],[13,8,32],[14,7,34],[15,7,34],[16,7,34],[17,7,34],[18,7,34],[19,7,34],[20,7,34],[21,7,34],[22,7,34],[23,7,34],[24,7,34],[25,7,34],[26,8,32],[27,8,32],[28,9,30],[29,10,28],[30,12,24],[31,15,18],[32,18,12]],
-      [[8,18,12],[9,14,20],[10,11,26],[11,9,30],[12,8,32],[13,7,34],[14,6,36],[15,6,36],[16,6,36],[17,6,36],[18,6,36],[19,6,36],[20,6,36],[21,6,36],[22,6,36],[23,6,36],[24,5,38],[25,5,38],[26,6,36],[27,7,34],[28,8,32],[29,10,28],[30,12,24],[31,15,18],[32,18,12]]
-    ];
-    const head=headRows[variant]||headRows[0];
-    rows(head,outline);rows(head.map(([y,x,w])=>[y,x+1,w-2]),face);
-    // Small variant marks are part of the silhouette, not detached decorations.
-    if(variant===1){R(20,6,8,5,outline);R(22,7,4,3,face);}
-    if(variant===2){R(5,22,4,7,outline);R(39,22,4,7,outline);}
-    if(variant===3){R(20,5,8,5,outline);R(22,6,4,3,face);R(5,26,3,4,outline);R(40,26,3,4,outline);}
-    // Compact body, feet and subtype-specific tail remain connected to the head.
-    const body=[[30,17,14],[31,13,22],[32,11,26],[33,10,28],[34,10,28],[35,11,26],[36,12,24],[37,13,22],[38,14,20],[39,16,16]];
-    rows(body,outline);rows(body.map(([y,x,w])=>[y,x+1,w-2]),fur);
-    R(14,38,7,6,outline);R(27,38,7,6,outline);
-    R(15,39,5,4,face);R(28,39,5,4,face);
-    if(species===0){R(36,32,6,6,outline);R(37,33,4,4,fur);}
-    if(species===1){R(37,33,6,7,outline);R(38,34,4,5,fur);}
-    if(species===2){R(37,32,7,8,outline);R(39,33,4,5,fur);}
-    if(species===3){R(37,34,6,6,outline);R(38,35,4,4,face);}
-    if(!sil){
-      R(12,20,9,9,outline);R(27,20,9,9,outline);
-      R(14,21,6,6,"#73558e");R(29,21,6,6,"#73558e");
-      R(14,21,2,2,"#fff");R(29,21,2,2,"#fff");
-      R(7,28,6,2,pink);R(35,28,6,2,pink);
-      R(22,28,4,2,pink);R(20,30,2,2,outline);R(26,30,2,2,outline);
-      R(22,31,4,2,outline);R(24,32,2,1,outline);
-      if(species===0){R(20,27,8,4,"#f3c28a");}
-      if(evo>=1){R(21,5,6,2,"#f4d58c");R(19,7,10,2,"#f4d58c");R(23,9,3,2,"#fff0b8");}
-      if(evo>=2){R(3,18,2,2,"#f4d58c");R(43,18,2,2,"#f4d58c");}
+    rows([[31,39,5],[32,40,5],[33,39,5]],outline);
+    rows([[32,40,3]],fur);
+  }else if(family===2){ // cat: pointed triangular ears and curled tail
+    rows([[2,10,3],[3,10,5],[4,9,7],[5,8,9],[6,8,10],[7,9,10],[8,10,9],[9,12,6]],outline);
+    rows([[2,35,3],[3,33,5],[4,32,7],[5,31,9],[6,30,10],[7,29,10],[8,29,9],[9,30,6]],outline);
+    if(!silhouette){
+      rows([[4,11,3],[5,10,5],[6,10,5]],"#f2b5c8");
+      rows([[4,34,3],[5,33,5],[6,33,5]],"#f2b5c8");
+    }
+    rows([[29,39,5],[28,42,4],[27,44,3],[28,45,3],[29,44,4]],outline);
+    rows([[29,42,3],[28,44,2]],fur);
+  }else{ // rabbit: long, soft upright ears
+    rows([[1,12,7],[2,11,9],[3,11,9],[4,12,8],[5,13,6],[6,14,4]],outline);
+    rows([[1,29,7],[2,28,9],[3,28,9],[4,29,8],[5,30,6],[6,31,4]],outline);
+    rows([[2,14,3],[3,13,5],[4,14,4],[2,31,3],[3,30,5],[4,30,4]],silhouette?"#c9c3cc":"#efb6ce");
+    rows([[31,39,5],[32,40,5],[33,39,5]],outline);
+    rows([[32,40,3]],fur);
+  }
+  // Tiny torso and feet sit behind the oversized head.
+  rows(body,outline);rows(inset(body),fur);
+  rect(14,37,8,7,outline);rect(26,37,8,7,outline);
+  rect(15,38,6,4,fur);rect(27,38,6,4,fur);
+  // Species-specific head silhouettes. Each has its own outline, not add-on ears.
+  let head;
+  if(family===0){ // chick: plump egg-like head with soft cheeks
+    head=[[10,19,10],[11,15,18],[12,12,24],[13,10,28],[14,8,32],[15,7,34],
+      [16,6,36],[17,6,36],[18,6,36],[19,6,36],[20,6,36],[21,6,36],
+      [22,6,36],[23,6,36],[24,7,34],[25,7,34],[26,8,32],[27,9,30],
+      [28,11,26],[29,13,22],[30,16,16]];
+  }else if(family===1){ // bear: broad round forehead and full cheeks
+    head=[[11,19,10],[12,15,18],[13,12,24],[14,10,28],[15,8,32],
+      [16,7,34],[17,6,36],[18,6,36],[19,6,36],[20,6,36],[21,6,36],
+      [22,6,36],[23,6,36],[24,6,36],[25,7,34],[26,7,34],[27,8,32],
+      [28,9,30],[29,11,26],[30,14,20],[31,18,12]];
+  }else if(family===2){ // cat: tapered brow, angular cheek tufts
+    head=[[10,19,10],[11,15,18],[12,12,24],[13,10,28],[14,8,32],
+      [15,7,34],[16,7,34],[17,6,36],[18,6,36],[19,6,36],[20,6,36],
+      [21,6,36],[22,6,36],[23,6,36],[24,6,36],[25,7,34],[26,8,32],
+      [27,8,32],[28,9,30],[29,11,26],[30,14,20],[31,18,12]];
+  }else{ // rabbit: soft oval face, slightly narrower chin
+    head=[[10,19,10],[11,15,18],[12,12,24],[13,10,28],[14,8,32],
+      [15,7,34],[16,6,36],[17,6,36],[18,6,36],[19,6,36],[20,6,36],
+      [21,6,36],[22,6,36],[23,6,36],[24,7,34],[25,7,34],[26,8,32],
+      [27,9,30],[28,11,26],[29,14,20],[30,17,14]];
+  }
+  rows(head,outline);rows(inset(head),light);
+  // Small form differences alter silhouette and ornament without breaking the face.
+  if(form===1){
+    rows([[10,20,8],[11,19,10]],outline);
+    if(!silhouette)rows([[11,21,6]],"#f4d58c");
+  }else if(form===2){
+    rows([[25,5,3],[26,4,4],[27,5,3],[25,40,3],[26,40,4],[27,40,3]],outline);
+  }else if(form===3){
+    rows([[8,20,8],[9,18,12]],outline);
+    if(!silhouette)rows([[9,21,6]],"#f4d58c");
+  }
+  if(!silhouette){
+    // Face is deliberately low and wide, with large jewel-like eyes.
+    rect(12,19,8,9,outline);rect(28,19,8,9,outline);
+    rect(13,20,6,7,"#73558e");rect(29,20,6,7,"#73558e");
+    rect(14,20,2,2,"#fff");rect(30,20,2,2,"#fff");
+    rect(7,27,7,3,blush);rect(34,27,7,3,blush);
+    if(family===0){
+      rect(20,25,8,6,"#e8a95e");rect(21,26,6,3,"#f6c77d");
+    }else{
+      rect(22,27,4,2,"#d78fa9");
+      rect(21,29,2,2,outline);rect(25,29,2,2,outline);
+      rect(22,31,4,2,outline);
+    }
+    if(evo>=1){
+      rect(19,7,10,2,"#f4d58c");rect(21,5,6,2,"#f4d58c");
+      rect(23,9,3,2,"#fff0b8");
+    }
+    if(evo>=2){
+      rect(3,17,2,2,"#f4d58c");rect(43,17,2,2,"#f4d58c");
     }
   }
-  ctx.save();ctx.translate(cx,cy-bounce);
-  ctx.imageSmoothingEnabled=false;
-  const dw=192*s,dh=192*s;
-  ctx.drawImage(sprite,-dw/2,-dh/2,dw,dh);
+  ctx.save();ctx.translate(cx,cy-bounce);ctx.imageSmoothingEnabled=false;
+  const drawSize=192*size;
+  ctx.drawImage(sprite,-drawSize/2,-drawSize/2,drawSize,drawSize);
   ctx.restore();
-  if(sil)drawSilhouetteMark(ctx,cx,cy,scale);
+  if(silhouette)drawSilhouetteMark(ctx,cx,cy,scale);
 }
 function drawSilhouetteMark(ctx,cx,cy,scale){
   ctx.fillStyle = "#fff";
