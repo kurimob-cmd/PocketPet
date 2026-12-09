@@ -2918,7 +2918,7 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
       rect(8,30,3,5,cream);rect(37,30,3,5,cream);
     }
     // Big head with a stepped pixel outline and broad cheeks.
-    const head=[[13,18,12],[12,14,20],[11,11,26],[10,9,30],[9,8,32],[8,8,32],[7,9,30],[6,10,28],[5,11,26],[4,13,22],[3,16,16]];
+    const head=[[34,18,12],[33,14,20],[32,11,26],[31,9,30],[30,8,32],[29,8,32],[28,9,30],[27,10,28],[26,11,26],[25,13,22],[24,16,16]];
     rows(head,outline);
     rows(head.map(([y,x,w])=>[y+1,x+1,w-2]),cream);
     // Pale cool shadow at the crown and lower cheeks gives the sprite volume.
@@ -2926,21 +2926,21 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
     rect(10,25,5,3,sil?"#c9c3cc":"#e5edff");rect(33,25,5,3,sil?"#c9c3cc":"#e5edff");
     if(!sil){
       // Large square eyes with a single bright pixel highlight.
-      rect(14,20,7,7,outline);rect(27,20,7,7,outline);
-      rect(15,21,5,5,"#73558e");rect(28,21,5,5,"#73558e");
-      rect(15,21,2,2,"#fff");rect(28,21,2,2,"#fff");
+      rect(14,24,7,7,outline);rect(27,24,7,7,outline);
+      rect(15,25,5,5,"#73558e");rect(28,25,5,5,"#73558e");
+      rect(15,25,2,2,"#fff");rect(28,25,2,2,"#fff");
       // Blushing cheeks and tiny nose.
-      rect(8,27,5,2,pink);rect(35,27,5,2,pink);
-      rect(22,27,4,2,pink);
+      rect(8,31,5,2,pink);rect(35,31,5,2,pink);
+      rect(22,31,4,2,pink);
       // Pixel-art W mouth.
-      rect(20,29,2,2,outline);rect(26,29,2,2,outline);
-      rect(22,30,4,2,outline);rect(24,31,2,1,outline);
+      rect(20,33,2,2,outline);rect(26,33,2,2,outline);
+      rect(22,34,4,2,outline);rect(24,35,2,1,outline);
       // A tiny highlight on the forehead.
-      rect(22,13,3,2,"#fff");
-      if(species===0){rect(22,27,4,3,"#f3c28a");}
-      if(species===1){rect(22,28,4,2,mid);}
-      if(species===2){rect(22,27,4,2,pink);}
-      if(species===3){rect(22,27,4,2,pink);}
+      rect(22,18,3,2,"#fff");
+      if(species===0){rect(22,31,4,3,"#f3c28a");}
+      if(species===1){rect(22,32,4,2,mid);}
+      if(species===2){rect(22,31,4,2,pink);}
+      if(species===3){rect(22,31,4,2,pink);}
     }
     if(evo>=1&&!sil){
       rect(21,2,6,2,"#f4d58c");rect(19,4,10,2,"#f4d58c");rect(23,6,3,2,"#fff0b8");
