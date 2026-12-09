@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ポケットペット PocketPet</title>
@@ -2851,12 +2854,10 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
   const g=p.genes, species=g[3], stage=opts.stage!==undefined?opts.stage:stageOf(p);
   const evo=opts.evo!==undefined?opts.evo:(p.evoForm||0);
   const s=scale*[.76,.72,.86,1][stage]||scale;
-  const bounce=opts.still?0:Math.abs(Math.sin(animT*3.2+(opts.phase||0)))*4*scale;
+  const bounce=opts.still?0:Math.abs(Math.sin(animT*3.2+(opts.phase||0)))*3*scale;
   const sil=!!opts.silhouette;
-  const sprite=document.createElement("canvas");
-  sprite.width=48; sprite.height=48;
-  const px=sprite.getContext("2d");
-  px.imageSmoothingEnabled=false;
+  const sprite=document.createElement("canvas"); sprite.width=48; sprite.height=48;
+  const px=sprite.getContext("2d"); px.imageSmoothingEnabled=false;
   const palette=[
     ["#f6dfb9","#fff5df","#d8ad82"],["#d8c9f1","#f0e9ff","#aa96d2"],
     ["#f3c5d5","#ffeaf0","#d69aaa"],["#c5e2dc","#eaf7f2","#91bdb1"],
@@ -2866,88 +2867,76 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
     ["#e9d1c6","#fff0e9","#c49f91"],["#d9d0f1","#f1edff","#aaa0d2"]
   ];
   const colors=palette[(g[1]||0)%palette.length];
-  const fur=sil?"#aaa3ad":colors[0], cream=sil?"#c9c3cc":colors[1];
-  const shade=sil?"#918994":colors[2], outline=sil?"#77717e":"#665078";
-  const pink=sil?"#aaa3ad":"#f2aeca";
-  const rect=(x,y,w,h,c)=>{px.fillStyle=c;px.fillRect(x,y,w,h);};
-  const rows=(list,c,dx=0,dy=0)=>list.forEach(([y,x,w])=>rect(x+dx,y+dy,w,1,c));
+  const fur=sil?"#aaa3ad":colors[0], face=sil?"#c9c3cc":colors[1];
+  const outline=sil?"#77717e":"#665078", pink=sil?"#aaa3ad":"#f2aeca";
+  const R=(x,y,w,h,c)=>{px.fillStyle=c;px.fillRect(x,y,w,h);};
+  const pixelRows=(data,color)=>{px.fillStyle=color;for(const [y,x,w] of data)px.fillRect(x,y,w,1);};
   if(stage===0){
     const egg=[[13,20,8],[12,16,16],[11,13,22],[10,11,26],[9,10,28],[8,11,26],[7,13,22],[6,16,16],[5,20,8]];
-    rows(egg,outline);rows(egg, sil?"#c9c3cc":"#fff0d9",1,1);
-    if(!sil){rect(17,15,3,3,"#fff");rect(24,25,3,2,pink);rect(20,29,8,1,shade);}
+    pixelRows(egg,outline);pixelRows(egg.map(([y,x,w])=>[y+1,x+1,w-2]),sil?"#c9c3cc":"#fff0d9");
+    if(!sil){R(17,15,3,3,"#fff");R(24,25,3,2,pink);}
   }else{
-    // Body and tail are drawn first so the oversized head overlaps them naturally.
-    const body=[[29,17,14],[30,13,22],[31,11,26],[32,10,28],[33,10,28],[34,11,26],[35,12,24],[36,13,22],[37,14,20],[38,15,18],[39,16,16],[40,17,14]];
-    rows(body,outline);rows(body,fur,1,0);
-    rect(14,37,7,6,outline);rect(27,37,7,6,outline);
-    rect(15,37,5,5,cream);rect(28,37,5,5,cream);
-    rect(16,42,5,2,outline);rect(28,42,5,2,outline);
+    // Back silhouette: compact body, feet and an identifiable tail.
+    const body=[[31,17,14],[32,13,22],[33,11,26],[34,10,28],[35,10,28],[36,11,26],[37,12,24],[38,13,22],[39,14,20],[40,15,18],[41,17,14]];
+    pixelRows(body,outline);pixelRows(body.map(([y,x,w])=>[y,x+1,w-2]),fur);
+    R(14,39,7,5,outline);R(27,39,7,5,outline);
+    R(15,39,5,4,face);R(28,39,5,4,face);
+    if(species===2){R(36,33,5,7,outline);R(39,30,5,5,outline);R(37,34,3,4,fur);}
+    else if(species===3){R(36,35,5,5,outline);R(38,33,4,5,outline);R(37,36,3,3,face);}
+    else if(species===1){R(37,35,5,5,outline);R(38,36,3,3,fur);}
+    else{R(37,35,4,4,outline);R(38,35,2,3,face);}
+    // Ears are drawn behind the head and extend INTO its top edge.
     if(species===2){
-      rect(34,33,5,7,outline);rect(37,30,5,5,outline);rect(40,29,4,4,outline);
-      rect(35,34,3,5,cream);rect(38,31,3,3,cream);rect(41,30,2,2,cream);
+      const earL=[[3,10,7],[4,9,9],[5,8,11],[6,8,12],[7,9,11],[8,10,9],[9,11,7]];
+      pixelRows(earL,outline);pixelRows(earL.map(([y,x,w])=>[y,48-x-w,w]),outline);
+      pixelRows([[4,11,4],[5,10,6],[6,9,8],[7,10,7]],pink);
+      pixelRows([[4,33,4],[5,32,6],[6,31,8],[7,31,7]],pink);
     }else if(species===3){
-      rect(35,34,5,5,outline);rect(38,32,4,5,outline);rect(36,35,3,3,cream);
+      R(10,1,9,20,outline);R(29,1,9,20,outline);
+      R(12,3,5,15,face);R(31,3,5,15,face);
+      R(13,4,3,12,pink);R(32,4,3,12,pink);
     }else if(species===1){
-      rect(36,34,5,5,outline);rect(37,35,3,3,fur);
+      R(7,7,12,13,outline);R(29,7,12,13,outline);
+      R(9,9,8,9,face);R(31,9,8,9,face);
+      R(11,11,4,5,pink);R(33,11,4,5,pink);
     }else{
-      rect(36,34,4,4,outline);rect(37,34,2,3,cream);
+      R(19,4,10,9,outline);R(21,2,6,5,outline);
+      R(20,5,8,5,face);R(22,3,4,3,pink);
+      R(6,30,6,7,outline);R(36,30,6,7,outline);
+      R(8,31,3,5,face);R(37,31,3,5,face);
     }
-    // Species ears: their bases deliberately tuck behind the head.
-    if(species===2){ // pointed cat ears
-      const left=[[3,10,7],[4,9,9],[5,8,11],[6,8,12],[7,9,11],[8,10,9],[9,11,7]];
-      const right=left.map(([y,x,w])=>[y,48-x-w,w]);
-      rows(left,outline);rows(right,outline);
-      rows([[4,11,4],[5,10,6],[6,9,8],[7,10,7],[8,11,5]],pink);
-      rows([[4,33,4],[5,32,6],[6,31,8],[7,31,7],[8,32,5]],pink);
-    }else if(species===3){ // tall rabbit ears
-      rect(11,1,8,17,outline);rect(29,1,8,17,outline);
-      rect(12,2,6,14,cream);rect(30,2,6,14,cream);
-      rect(14,4,3,10,pink);rect(31,4,3,10,pink);
-    }else if(species===1){ // round bear ears
-      rect(8,7,11,11,outline);rect(29,7,11,11,outline);
-      rect(9,8,9,9,cream);rect(30,8,9,9,cream);
-      rect(12,11,4,4,pink);rect(33,11,4,4,pink);
-    }else{ // chick crest and tiny wings
-      rect(19,4,10,7,outline);rect(21,2,6,4,outline);
-      rect(20,5,8,4,cream);rect(22,3,4,2,pink);
-      rect(7,29,5,7,outline);rect(36,29,5,7,outline);
-      rect(8,30,3,5,cream);rect(37,30,3,5,cream);
-    }
-    // One continuous head silhouette. The ears enter behind its upper corners.
+    // Oversized head: a single filled, stepped silhouette. This same shape
+    // is used for revealed and undiscovered entries, so silhouettes stay whole.
     const head=[
-      [8,18,12],[9,14,20],[10,11,26],[11,9,30],[12,8,32],
-      [13,7,34],[14,7,34],[15,7,34],[16,7,34],[17,7,34],
-      [18,7,34],[19,7,34],[20,7,34],[21,7,34],[22,7,34],
-      [23,7,34],[24,7,34],[25,8,32],[26,8,32],[27,9,30],
-      [28,10,28],[29,11,26],[30,12,24],[31,13,22],[32,14,20],
-      [33,15,18],[34,17,14]
+      [7,18,12],[8,14,20],[9,11,26],[10,9,30],[11,8,32],
+      [12,7,34],[13,6,36],[14,6,36],[15,6,36],[16,6,36],
+      [17,6,36],[18,6,36],[19,6,36],[20,6,36],[21,6,36],
+      [22,6,36],[23,6,36],[24,6,36],[25,6,36],[26,7,34],
+      [27,7,34],[28,8,32],[29,9,30],[30,10,28],[31,11,26],
+      [32,12,24],[33,14,20],[34,16,16],[35,19,10]
     ];
-    rows(head,outline);
-    rows(head,cream,1,0);
-    // Soft crown and cheek shading stays inside the connected head.
-    rect(14,13,20,2,sil?"#c9c3cc":"#e5edff");
-    rect(9,25,5,3,sil?"#c9c3cc":"#e5edff");
-    rect(34,25,5,3,sil?"#c9c3cc":"#e5edff");
+    pixelRows(head,outline);
+    pixelRows(head.map(([y,x,w])=>[y,x+1,w-2]),face);
+    // Soft blue-lilac shading is inset, never a detached extra piece.
+    R(13,13,22,2,sil?"#c9c3cc":"#e5edff");
+    R(8,26,5,3,sil?"#c9c3cc":"#e5edff");R(35,26,5,3,sil?"#c9c3cc":"#e5edff");
     if(!sil){
-      rect(13,20,8,8,outline);rect(27,20,8,8,outline);
-      rect(14,21,6,6,"#73558e");rect(28,21,6,6,"#73558e");
-      rect(14,21,2,2,"#fff");rect(28,21,2,2,"#fff");
-      rect(8,28,5,2,pink);rect(35,28,5,2,pink);
-      rect(22,28,4,2,pink);
-      rect(20,30,2,2,outline);rect(26,30,2,2,outline);
-      rect(22,31,4,2,outline);rect(24,32,2,1,outline);
-      rect(22,14,3,2,"#fff");
-      if(species===0)rect(22,28,4,3,"#f3c28a");
+      R(12,20,9,9,outline);R(27,20,9,9,outline);
+      R(14,21,6,6,"#73558e");R(29,21,6,6,"#73558e");
+      R(14,21,2,2,"#fff");R(29,21,2,2,"#fff");
+      R(7,28,6,2,pink);R(35,28,6,2,pink);
+      R(22,28,4,2,pink);
+      R(20,30,2,2,outline);R(26,30,2,2,outline);
+      R(22,31,4,2,outline);R(24,32,2,1,outline);
+      R(22,14,3,2,"#fff");
+      if(species===0)R(22,28,4,3,"#f3c28a");
     }
-    if(evo>=1&&!sil){
-      rect(21,5,6,2,"#f4d58c");rect(19,7,10,2,"#f4d58c");rect(23,9,3,2,"#fff0b8");
-      if(evo>=2){rect(4,18,2,2,"#f4d58c");rect(42,18,2,2,"#f4d58c");}
-    }
+    if(evo>=1&&!sil){R(21,5,6,2,"#f4d58c");R(19,7,10,2,"#f4d58c");R(23,9,3,2,"#fff0b8");}
+    if(evo>=2&&!sil){R(3,18,2,2,"#f4d58c");R(43,18,2,2,"#f4d58c");}
   }
-  ctx.save();
-  ctx.translate(cx,cy-bounce);
-  const dw=192*s, dh=192*s;
+  ctx.save();ctx.translate(cx,cy-bounce);
   ctx.imageSmoothingEnabled=false;
+  const dw=192*s,dh=192*s;
   ctx.drawImage(sprite,-dw/2,-dh/2,dw,dh);
   ctx.restore();
   if(sil)drawSilhouetteMark(ctx,cx,cy,scale);
