@@ -2883,9 +2883,9 @@ function drawPet(ctx, p, cx, cy, scale, opts={}){
     return;
   }
 
-  const bw = [80,70,88,76][g[0]];   // head half-width
-  const bh = [70,78,62,72][g[0]];   // head half-height
-  const headY = -34;
+  const bw = [86,76,94,82][g[0]];   // softer, rounder chibi head
+  const bh = [76,84,68,78][g[0]];   // fuller cheeks
+  const headY = -38;
 
   // wings
   const wingColor = fill(`hsla(${hue},90%,94%,.92)`);
@@ -2964,12 +2964,12 @@ function drawPet(ctx, p, cx, cy, scale, opts={}){
   }
 
   // body
-  fluffyPath(ctx,0,62,54,48,6,18);
+  fluffyPath(ctx,0,64,49,43,7,20);
   ctx.fillStyle = fill(BODY); ctx.fill();
   ctx.strokeStyle = strokeC; ctx.lineWidth = 3.2; ctx.stroke();
   // belly
   ctx.fillStyle = fill("#fffafd");
-  ctx.beginPath(); ctx.ellipse(0,74,34,34,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0,75,31,30,0,0,Math.PI*2); ctx.fill();
   if(g[2]===3 && !sil) drawHeartShape(ctx,0,72,1.5,PINK);
   // arms
   [-1,1].forEach(dir=>{
@@ -3026,7 +3026,7 @@ function drawPet(ctx, p, cx, cy, scale, opts={}){
   if(!sil){
     // blush
     [-1,1].forEach(dir=>{
-      const bx = dir*bw*0.66, by = headY+26;
+      const bx = dir*bw*0.66, by = headY+31;
       if(g[6]===1) drawHeartShape(ctx,bx,by,1.35,"rgba(255,130,170,.8)");
       else{
         const rg = ctx.createRadialGradient(bx,by,2,bx,by,17);
@@ -3040,7 +3040,7 @@ function drawPet(ctx, p, cx, cy, scale, opts={}){
     const sleeping = opts.sleeping, sick = opts.sick;
     const blinking = !opts.still && Date.now()<blinkUntil;
     [-1,1].forEach(dir=>{
-      const ex = dir*bw*0.38, ey = headY+8;
+      const ex = dir*bw*0.38, ey = headY+12;
       if(sleeping || blinking){
         ctx.strokeStyle = "#5c3a4a"; ctx.lineWidth = 5; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(ex-14,ey-2);
@@ -3056,7 +3056,7 @@ function drawPet(ctx, p, cx, cy, scale, opts={}){
         ctx.beginPath(); ctx.moveTo(ex-14,ey+4);
         ctx.quadraticCurveTo(ex,ey-14,ex+14,ey+4); ctx.stroke();
       }else{
-        drawSparkleEye(ctx,ex,ey,1.06,hue,g[4]);
+        drawSparkleEye(ctx,ex,ey,1.18,hue,g[4]);
       }
     });
     // nose + mouth / beak
@@ -3090,6 +3090,10 @@ function drawPet(ctx, p, cx, cy, scale, opts={}){
         ctx.stroke();
       }
     }
+    // tiny face highlights add a dewy, lively finish
+    ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.beginPath(); ctx.arc(-bw*0.52,headY+2,4.2,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bw*0.52,headY+2,4.2,0,Math.PI*2); ctx.fill();
     // chest ribbon
     drawRibbon(ctx,0,34,0.92,"#ff8fb5","#fff");
     drawHeartShape(ctx,0,34,0.9,"#ff6ea0");
