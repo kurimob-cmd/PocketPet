@@ -2867,84 +2867,81 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
   ];
   const colors=palette[(g[1]||0)%palette.length];
   const fur=sil?"#aaa3ad":colors[0], cream=sil?"#c9c3cc":colors[1];
-  const mid=sil?"#918994":colors[2], outline=sil?"#77717e":"#665078";
+  const shade=sil?"#918994":colors[2], outline=sil?"#77717e":"#665078";
   const pink=sil?"#aaa3ad":"#f2aeca";
   const rect=(x,y,w,h,c)=>{px.fillStyle=c;px.fillRect(x,y,w,h);};
-  const rows=(list,c)=>list.forEach(([y,x,w])=>rect(x,y,w,1,c));
+  const rows=(list,c,dx=0,dy=0)=>list.forEach(([y,x,w])=>rect(x+dx,y+dy,w,1,c));
   if(stage===0){
-    // A little rounded pixel egg, matching the same soft outlined sprite language.
     const egg=[[13,20,8],[12,16,16],[11,13,22],[10,11,26],[9,10,28],[8,11,26],[7,13,22],[6,16,16],[5,20,8]];
-    rows(egg,outline);rows(egg.map(([y,x,w])=>[y+1,x+1,w-2]),sil?"#c9c3cc":"#fff0d9");
-    if(!sil){rect(17,16,3,3,"#fff");rect(24,27,3,2,pink);rect(20,30,8,1,mid);}
+    rows(egg,outline);rows(egg, sil?"#c9c3cc":"#fff0d9",1,1);
+    if(!sil){rect(17,15,3,3,"#fff");rect(24,25,3,2,pink);rect(20,29,8,1,shade);}
   }else{
-    // Small body and feet sit behind the oversized head, like a collectible pixel pet.
-    const bodyRows=[[29,14,20],[30,11,26],[31,9,30],[32,8,32],[33,8,32],[34,9,30],[35,10,28],[36,11,26],[37,12,24],[38,13,22],[39,14,20],[40,15,18]];
-    rows(bodyRows,outline);rows(bodyRows.map(([y,x,w])=>[y,x+1,w-2]),fur);
-    // Tiny front paws and two short legs.
-    rect(14,38,7,5,outline);rect(27,38,7,5,outline);
-    rect(15,38,5,4,cream);rect(28,38,5,4,cream);
+    // Body and tail are drawn first so the oversized head overlaps them naturally.
+    const body=[[29,17,14],[30,13,22],[31,11,26],[32,10,28],[33,10,28],[34,11,26],[35,12,24],[36,13,22],[37,14,20],[38,15,18],[39,16,16],[40,17,14]];
+    rows(body,outline);rows(body,fur,1,0);
+    rect(14,37,7,6,outline);rect(27,37,7,6,outline);
+    rect(15,37,5,5,cream);rect(28,37,5,5,cream);
     rect(16,42,5,2,outline);rect(28,42,5,2,outline);
-    rect(17,42,3,1,mid);rect(29,42,3,1,mid);
-    // Tail: a visible curled silhouette on the right, with species-specific finish.
     if(species===2){
-      rect(36,32,4,8,outline);rect(38,29,4,5,outline);rect(40,28,4,4,outline);
-      rect(37,33,2,6,cream);rect(39,30,2,3,cream);rect(41,29,2,2,cream);
+      rect(34,33,5,7,outline);rect(37,30,5,5,outline);rect(40,29,4,4,outline);
+      rect(35,34,3,5,cream);rect(38,31,3,3,cream);rect(41,30,2,2,cream);
     }else if(species===3){
-      rect(37,34,4,5,outline);rect(40,32,3,5,outline);rect(38,35,3,3,cream);
+      rect(35,34,5,5,outline);rect(38,32,4,5,outline);rect(36,35,3,3,cream);
     }else if(species===1){
-      rect(37,34,5,5,outline);rect(38,35,3,3,fur);
+      rect(36,34,5,5,outline);rect(37,35,3,3,fur);
     }else{
-      rect(37,34,4,4,outline);rect(38,34,2,3,cream);
+      rect(36,34,4,4,outline);rect(37,34,2,3,cream);
     }
-    // Ears are individually shaped but share the same bold stepped outline.
-    if(species===2){ // cat: pointed ears
-      [[3,9,7],[4,8,9],[5,7,11],[6,7,12],[7,8,11],[8,9,9],[9,10,7]].forEach(([y,x,w])=>rect(x,y,w,1,outline));
-      [[3,10,4],[4,10,5],[5,9,7],[6,9,8],[7,10,7],[8,11,5]].forEach(([y,x,w])=>rect(x,y,w,1,cream));
-      [[3,32,7],[4,31,9],[5,30,11],[6,29,12],[7,30,11],[8,31,9],[9,32,7]].forEach(([y,x,w])=>rect(x,y,w,1,outline));
-      [[3,34,4],[4,33,5],[5,32,7],[6,31,8],[7,31,7],[8,32,5]].forEach(([y,x,w])=>rect(x,y,w,1,cream));
-      rect(11,5,3,5,pink);rect(34,5,3,5,pink);
-    }else if(species===3){ // rabbit: long rounded ears
-      rect(12,1,7,13,outline);rect(29,1,7,13,outline);
-      rect(13,2,5,11,cream);rect(30,2,5,11,cream);
-      rect(14,3,3,8,pink);rect(31,3,3,8,pink);
-    }else if(species===1){ // bear: small round ears
-      rect(8,8,10,8,outline);rect(30,8,10,8,outline);
-      rect(9,8,8,7,cream);rect(31,8,8,7,cream);
-      rect(11,10,4,4,pink);rect(33,10,4,4,pink);
-    }else{ // chick: feather crest and little side wings
-      rect(20,5,8,5,outline);rect(22,3,4,3,outline);
-      rect(21,5,6,3,cream);rect(22,3,3,2,pink);
+    // Species ears: their bases deliberately tuck behind the head.
+    if(species===2){ // pointed cat ears
+      const left=[[3,10,7],[4,9,9],[5,8,11],[6,8,12],[7,9,11],[8,10,9],[9,11,7]];
+      const right=left.map(([y,x,w])=>[y,48-x-w,w]);
+      rows(left,outline);rows(right,outline);
+      rows([[4,11,4],[5,10,6],[6,9,8],[7,10,7],[8,11,5]],pink);
+      rows([[4,33,4],[5,32,6],[6,31,8],[7,31,7],[8,32,5]],pink);
+    }else if(species===3){ // tall rabbit ears
+      rect(11,1,8,17,outline);rect(29,1,8,17,outline);
+      rect(12,2,6,14,cream);rect(30,2,6,14,cream);
+      rect(14,4,3,10,pink);rect(31,4,3,10,pink);
+    }else if(species===1){ // round bear ears
+      rect(8,7,11,11,outline);rect(29,7,11,11,outline);
+      rect(9,8,9,9,cream);rect(30,8,9,9,cream);
+      rect(12,11,4,4,pink);rect(33,11,4,4,pink);
+    }else{ // chick crest and tiny wings
+      rect(19,4,10,7,outline);rect(21,2,6,4,outline);
+      rect(20,5,8,4,cream);rect(22,3,4,2,pink);
       rect(7,29,5,7,outline);rect(36,29,5,7,outline);
       rect(8,30,3,5,cream);rect(37,30,3,5,cream);
     }
-    // Big head with a stepped pixel outline and broad cheeks.
-    const head=[[34,18,12],[33,14,20],[32,11,26],[31,9,30],[30,8,32],[29,8,32],[28,9,30],[27,10,28],[26,11,26],[25,13,22],[24,16,16]];
+    // One continuous head silhouette. The ears enter behind its upper corners.
+    const head=[
+      [8,18,12],[9,14,20],[10,11,26],[11,9,30],[12,8,32],
+      [13,7,34],[14,7,34],[15,7,34],[16,7,34],[17,7,34],
+      [18,7,34],[19,7,34],[20,7,34],[21,7,34],[22,7,34],
+      [23,7,34],[24,7,34],[25,8,32],[26,8,32],[27,9,30],
+      [28,10,28],[29,11,26],[30,12,24],[31,13,22],[32,14,20],
+      [33,15,18],[34,17,14]
+    ];
     rows(head,outline);
-    rows(head.map(([y,x,w])=>[y+1,x+1,w-2]),cream);
-    // Pale cool shadow at the crown and lower cheeks gives the sprite volume.
+    rows(head,cream,1,0);
+    // Soft crown and cheek shading stays inside the connected head.
     rect(14,13,20,2,sil?"#c9c3cc":"#e5edff");
-    rect(10,25,5,3,sil?"#c9c3cc":"#e5edff");rect(33,25,5,3,sil?"#c9c3cc":"#e5edff");
+    rect(9,25,5,3,sil?"#c9c3cc":"#e5edff");
+    rect(34,25,5,3,sil?"#c9c3cc":"#e5edff");
     if(!sil){
-      // Large square eyes with a single bright pixel highlight.
-      rect(14,24,7,7,outline);rect(27,24,7,7,outline);
-      rect(15,25,5,5,"#73558e");rect(28,25,5,5,"#73558e");
-      rect(15,25,2,2,"#fff");rect(28,25,2,2,"#fff");
-      // Blushing cheeks and tiny nose.
-      rect(8,31,5,2,pink);rect(35,31,5,2,pink);
-      rect(22,31,4,2,pink);
-      // Pixel-art W mouth.
-      rect(20,33,2,2,outline);rect(26,33,2,2,outline);
-      rect(22,34,4,2,outline);rect(24,35,2,1,outline);
-      // A tiny highlight on the forehead.
-      rect(22,18,3,2,"#fff");
-      if(species===0){rect(22,31,4,3,"#f3c28a");}
-      if(species===1){rect(22,32,4,2,mid);}
-      if(species===2){rect(22,31,4,2,pink);}
-      if(species===3){rect(22,31,4,2,pink);}
+      rect(13,20,8,8,outline);rect(27,20,8,8,outline);
+      rect(14,21,6,6,"#73558e");rect(28,21,6,6,"#73558e");
+      rect(14,21,2,2,"#fff");rect(28,21,2,2,"#fff");
+      rect(8,28,5,2,pink);rect(35,28,5,2,pink);
+      rect(22,28,4,2,pink);
+      rect(20,30,2,2,outline);rect(26,30,2,2,outline);
+      rect(22,31,4,2,outline);rect(24,32,2,1,outline);
+      rect(22,14,3,2,"#fff");
+      if(species===0)rect(22,28,4,3,"#f3c28a");
     }
     if(evo>=1&&!sil){
-      rect(21,2,6,2,"#f4d58c");rect(19,4,10,2,"#f4d58c");rect(23,6,3,2,"#fff0b8");
-      if(evo>=2){rect(5,17,2,2,"#f4d58c");rect(41,18,2,2,"#f4d58c");}
+      rect(21,5,6,2,"#f4d58c");rect(19,7,10,2,"#f4d58c");rect(23,9,3,2,"#fff0b8");
+      if(evo>=2){rect(4,18,2,2,"#f4d58c");rect(42,18,2,2,"#f4d58c");}
     }
   }
   ctx.save();
