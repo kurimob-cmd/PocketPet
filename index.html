@@ -2875,10 +2875,6 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
   const rect=(x,y,w,h,c)=>{px.fillStyle=c;px.fillRect(x,y,w,h);};
   const rows=(list,c)=>{px.fillStyle=c;for(const [y,x,w] of list)px.fillRect(x,y,w,1);};
   const inset=(list,n=1)=>list.map(([y,x,w])=>[y,x+n,w-2*n]);
-  const body=[
-    [29,19,10],[30,15,18],[31,13,22],[32,12,24],[33,12,24],
-    [34,13,22],[35,14,20],[36,15,18],[37,16,16],[38,18,12]
-  ];
   // Torso and feet are drawn first; ears are integrated into each head silhouette below.
   const body=[[30,19,10],[31,15,18],[32,13,22],[33,12,24],[34,13,22],[35,14,20],[36,15,18],[37,16,16],[38,18,12]];
   rows(body,outline);rows(inset(body),fur);
@@ -2930,15 +2926,40 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
   if(!silhouette && family===3){
     rows([[3,14,3],[4,14,3],[3,30,3],[4,30,3]],"#efb6ce");
   }
-  // Small form differences alter silhouette and ornament without breaking the face.
+  // Four visibly different silhouettes within each animal family.
   if(form===1){
-    rows([[10,20,8],[11,19,10]],outline);
-    if(!silhouette)rows([[11,21,6]],"#f4d58c");
+    if(family===0){ // twin soft crest
+      rows([[5,20,8],[6,18,12],[7,17,14],[8,18,12]],outline);
+      if(!silhouette)rows([[6,20,8],[7,19,10]],"#f4d58c");
+    }else if(family===1){ // wider teddy ears
+      rows([[6,11,9],[7,9,13],[8,9,13],[9,10,11],[6,28,9],[7,26,13],[8,26,13],[9,27,11]],outline);
+    }else if(family===2){ // broad cat ears
+      rows([[3,10,8],[4,9,10],[5,8,12],[6,8,12],[3,30,8],[4,29,10],[5,28,12],[6,28,12]],outline);
+    }else{ // taller rabbit ears
+      rows([[0,13,6],[0,29,6],[1,12,8],[1,28,8]],outline);
+    }
   }else if(form===2){
-    rows([[25,5,3],[26,4,4],[27,5,3],[25,40,3],[26,40,4],[27,40,3]],outline);
+    if(family===0){ // three-point chick tuft
+      rows([[5,22,4],[6,20,8],[7,18,12],[8,19,10]],outline);
+      if(!silhouette)rows([[6,22,4],[7,20,8]],"#f4d58c");
+    }else if(family===1){ // cheekier bear
+      rows([[24,4,4],[25,3,5],[26,4,4],[24,40,4],[25,40,5],[26,40,4]],outline);
+    }else if(family===2){ // outward-pointing cat ear tips
+      rows([[2,10,3],[3,8,5],[4,7,7],[2,35,3],[3,35,5],[4,34,7]],outline);
+    }else{ // ears gently splay outward
+      rows([[2,10,7],[3,9,8],[4,9,8],[2,31,7],[3,31,8],[4,31,8]],outline);
+    }
   }else if(form===3){
-    rows([[8,20,8],[9,18,12]],outline);
-    if(!silhouette)rows([[9,21,6]],"#f4d58c");
+    if(family===0){ // side-swept crest
+      rows([[7,17,10],[8,15,13],[9,17,11],[10,20,8]],outline);
+      if(!silhouette)rows([[8,17,9],[9,18,8]],"#f4d58c");
+    }else if(family===1){ // low, plush bear ears
+      rows([[8,12,8],[9,10,12],[10,10,12],[8,28,8],[9,26,12],[10,26,12]],outline);
+    }else if(family===2){ // tall pointed ears
+      rows([[0,13,3],[1,12,5],[2,11,7],[0,32,3],[1,31,5],[2,30,7]],outline);
+    }else{ // broad, rounded rabbit ears
+      rows([[2,12,9],[3,11,11],[4,11,11],[2,27,9],[3,26,11],[4,26,11]],outline);
+    }
   }
   if(!silhouette){
     // Face is deliberately low and wide, with large jewel-like eyes.
@@ -2969,7 +2990,7 @@ function drawPet(ctx,p,cx,cy,scale,opts={}){
 }
 function drawSilhouetteMark(ctx,cx,cy,scale){
   ctx.fillStyle = "#fff";
-  ctx.font = `bold ${Math.round(24*scale)}px sans-serif`;
+  ctx.font = `bold ${Math.round(16*scale)}px sans-serif`;
   ctx.textAlign = "center";
   ctx.fillText("?", cx, cy+9*scale);
   ctx.textAlign = "left";
