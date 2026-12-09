@@ -2850,78 +2850,105 @@ function drawSparkleEye(ctx, x, y, s, hue, variant){
 function drawPet(ctx,p,cx,cy,scale,opts={}){
   const g=p.genes, species=g[3], stage=opts.stage!==undefined?opts.stage:stageOf(p);
   const evo=opts.evo!==undefined?opts.evo:(p.evoForm||0);
-  const hue=evo===2&&!opts.still?(animT*36)%360:[48,42,190,28,][g[1]%4];
-  const s=scale*[.78,.68,.84,1][stage]||scale;
-  const bounce=opts.still?0:Math.abs(Math.sin(animT*3.5+(opts.phase||0)))*10*scale;
-  const sil=opts.silhouette, ink=sil?"#b9a9a0":"#594b43";
-  const body=sil?"#d9d0c9":`hsl(${hue},92%,76%)`;
-  const light=sil?"#e8e0d9":`hsl(${hue},100%,91%)`;
-  const shade=sil?"#c9bdb5":`hsl(${hue},70%,61%)`;
+  const hue=evo===2&&!opts.still?(animT*24)%360:[46,32,188,345][g[1]%4];
+  const s=scale*[.76,.72,.86,1][stage]||scale;
+  const bounce=opts.still?0:Math.abs(Math.sin(animT*3.2+(opts.phase||0)))*7*scale;
+  const sil=opts.silhouette, ink=sil?"#b9aaa5":"#80645f";
+  const body=sil?"#d9d0cc":`hsl(${hue},82%,79%)`;
+  const light=sil?"#e9e1dd":`hsl(${hue},90%,92%)`;
+  const inner=sil?"#c9bdb8":`hsl(${hue},65%,67%)`;
   ctx.save();ctx.translate(cx,cy-bounce);ctx.scale(s,s);
   if(stage===0){
-    ctx.rotate(opts.still?0:Math.sin(animT*2.5)*.07);
-    const eg=ctx.createLinearGradient(-30,-70,30,70);eg.addColorStop(0,"#fff");eg.addColorStop(1,sil?"#d9d0c9":"#ffe58a");
-    ctx.fillStyle=eg;ctx.strokeStyle=ink;ctx.lineWidth=3;
-    ctx.beginPath();ctx.moveTo(0,-76);ctx.bezierCurveTo(54,-48,53,32,0,76);ctx.bezierCurveTo(-53,32,-54,-48,0,-76);ctx.fill();ctx.stroke();
-    if(!sil){drawStarShape(ctx,-20,-8,.8,"#fff");drawHeartShape(ctx,19,20,.75,"#ff9ab5");}
+    ctx.rotate(opts.still?0:Math.sin(animT*2)*.045);
+    const egg=ctx.createLinearGradient(-35,-65,35,70);
+    egg.addColorStop(0,"#fffdf8");egg.addColorStop(1,sil?"#d9d0cc":"#f8df9a");
+    ctx.fillStyle=egg;ctx.beginPath();ctx.moveTo(0,-72);
+    ctx.bezierCurveTo(48,-45,54,24,0,72);ctx.bezierCurveTo(-54,24,-48,-45,0,-72);ctx.fill();
+    if(!sil){drawHeartShape(ctx,-19,-5,.65,"#f6a9b8");drawStarShape(ctx,20,18,.65,"#fff");}
     ctx.restore();if(sil)drawSilhouetteMark(ctx,cx,cy,scale);return;
   }
-  // Bouncy little feet and compact bean-shaped body
-  [-1,1].forEach(d=>{
-    ctx.fillStyle=shade;ctx.strokeStyle=ink;ctx.lineWidth=3;
-    ctx.beginPath();ctx.ellipse(d*27,91,22,15,d*.1,0,Math.PI*2);ctx.fill();ctx.stroke();
-    if(!sil){ctx.fillStyle="#f4a1a0";ctx.beginPath();ctx.ellipse(d*27,94,7,4.5,0,0,Math.PI*2);ctx.fill();}
-  });
-  ctx.fillStyle=body;ctx.strokeStyle=ink;ctx.lineWidth=3.5;
-  ctx.beginPath();ctx.ellipse(0,52,48,48,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-  if(!sil){ctx.fillStyle="rgba(255,255,255,.38)";ctx.beginPath();ctx.ellipse(-12,34,19,12,-.4,0,Math.PI*2);ctx.fill();}
-  // Ears and tufts keep each family recognizable without copying any existing mascot
+
+  // Small ears sit behind one continuous, soft body silhouette.
   if(species===0){
-    ctx.fillStyle=shade;[-12,0,12].forEach((x,i)=>{ctx.beginPath();ctx.ellipse(x,-83-(i===1?8:0),8,17,(i-1)*.25,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle=body;
+    [-1,1].forEach(d=>{ctx.beginPath();ctx.ellipse(d*24,-82,15,25,d*-.16,0,Math.PI*2);ctx.fill();});
+    if(!sil){ctx.fillStyle=inner;[-1,1].forEach(d=>{ctx.beginPath();ctx.ellipse(d*24,-84,7,14,d*-.16,0,Math.PI*2);ctx.fill();});}
   }else if(species===1){
-    [-1,1].forEach(d=>{ctx.fillStyle=body;ctx.beginPath();ctx.arc(d*57,-68,23,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=light;ctx.beginPath();ctx.arc(d*57,-68,11,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle=body;
+    [-1,1].forEach(d=>{ctx.beginPath();ctx.arc(d*48,-66,23,0,Math.PI*2);ctx.fill();});
+    if(!sil){ctx.fillStyle=inner;[-1,1].forEach(d=>{ctx.beginPath();ctx.arc(d*48,-66,11,0,Math.PI*2);ctx.fill();});}
   }else if(species===2){
-    [-1,1].forEach(d=>{ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(d*36,-76);ctx.quadraticCurveTo(d*53,-120,d*75,-108);ctx.quadraticCurveTo(d*79,-78,d*48,-54);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=light;ctx.beginPath();ctx.moveTo(d*47,-82);ctx.lineTo(d*58,-105);ctx.lineTo(d*65,-82);ctx.closePath();ctx.fill();});
-  }else{
-    [-1,1].forEach(d=>{ctx.save();ctx.translate(d*42,-70);ctx.rotate(d===-1?-.2:.25);ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,-29,15,39,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=light;ctx.beginPath();ctx.ellipse(0,-29,7,26,0,0,Math.PI*2);ctx.fill();ctx.restore();});
-  }
-  // Big friendly head, slightly wider than tall
-  const gr=ctx.createRadialGradient(-28,-76,5,0,-34,105);
-  gr.addColorStop(0,"#fff");gr.addColorStop(.32,light);gr.addColorStop(1,body);
-  ctx.fillStyle=gr;ctx.strokeStyle=ink;ctx.lineWidth=3.5;
-  ctx.beginPath();ctx.ellipse(0,-35,78,72,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-  if(!sil){
-    // Simple, expressive face: warm eyes, tiny nose, happy mouth
     [-1,1].forEach(d=>{
-      const x=d*29,y=-43;
-      ctx.fillStyle="#493d3b";ctx.beginPath();ctx.ellipse(x,y,9.5,14,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(x-3,y-6,3.2,4.5,0,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=ink;ctx.lineWidth=2.6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-9,y-12);ctx.quadraticCurveTo(x,y-18,x+9,y-12);ctx.stroke();
+      ctx.save();ctx.translate(d*34,-70);ctx.rotate(d*-.16);
+      ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-13,8);
+      ctx.quadraticCurveTo(-23,-55,0,-66);ctx.quadraticCurveTo(24,-54,13,8);ctx.closePath();ctx.fill();
+      if(!sil){ctx.fillStyle=inner;ctx.beginPath();ctx.ellipse(0,-35,6,19,0,0,Math.PI*2);ctx.fill();}
+      ctx.restore();
     });
-    // Warm peach blush, soft rather than graphic circles
-    [-1,1].forEach(d=>{const rg=ctx.createRadialGradient(d*51,-15,1,d*51,-15,19);rg.addColorStop(0,"rgba(255,125,125,.72)");rg.addColorStop(1,"rgba(255,125,125,0)");ctx.fillStyle=rg;ctx.beginPath();ctx.ellipse(d*51,-15,19,12,0,0,Math.PI*2);ctx.fill();});
-    ctx.fillStyle="#d98776";ctx.beginPath();ctx.arc(0,-10,3,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle=ink;ctx.lineWidth=2.8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,-7);ctx.quadraticCurveTo(-2,0,-10,0);ctx.moveTo(0,-7);ctx.quadraticCurveTo(2,0,10,0);ctx.stroke();
-    // Small original charm and a tiny electric sparkle motif
-    ctx.fillStyle="#fff4bd";ctx.strokeStyle="#e8b95d";ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(0,44,10,0,Math.PI*2);ctx.fill();ctx.stroke();
-    drawStarShape(ctx,0,44,.55,"#f5bd45");
-    drawStarShape(ctx,-65,-70,.75,"#fff");drawStarShape(ctx,66,-49,.6,"#fff");
+  }else{
+    [-1,1].forEach(d=>{
+      ctx.save();ctx.translate(d*38,-70);ctx.rotate(d*-.18);
+      ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,-28,14,35,0,0,Math.PI*2);ctx.fill();
+      if(!sil){ctx.fillStyle=inner;ctx.beginPath();ctx.ellipse(0,-28,7,24,0,0,Math.PI*2);ctx.fill();}
+      ctx.restore();
+    });
   }
-  // Tail: a little rounded puff, varying by family; deliberately not a lightning-bolt silhouette
+
+  // One plush, pear-shaped body: no separate oversized head/body seam.
+  ctx.fillStyle=body;
+  ctx.beginPath();ctx.moveTo(0,-105);
+  ctx.bezierCurveTo(58,-108,79,-65,75,-16);
+  ctx.bezierCurveTo(73,39,48,77,0,78);
+  ctx.bezierCurveTo(-48,77,-73,39,-75,-16);
+  ctx.bezierCurveTo(-79,-65,-58,-108,0,-105);ctx.closePath();ctx.fill();
+
+  // Tiny feet and arms give the character a soft toy-like silhouette.
+  ctx.strokeStyle=inner;ctx.lineWidth=17;ctx.lineCap="round";
+  [-1,1].forEach(d=>{ctx.beginPath();ctx.moveTo(d*55,28);ctx.quadraticCurveTo(d*76,44,d*65,59);ctx.stroke();});
+  ctx.fillStyle=inner;
+  [-1,1].forEach(d=>{ctx.beginPath();ctx.ellipse(d*28,75,18,9,d*.12,0,Math.PI*2);ctx.fill();});
+
+  if(!sil){
+    // Soft belly patch adds depth without clutter.
+    ctx.fillStyle="rgba(255,250,239,.48)";
+    ctx.beginPath();ctx.ellipse(0,37,34,25,0,0,Math.PI*2);ctx.fill();
+
+    // Big, gentle eyes with a clear highlight; no eyelashes or heavy outlines.
+    [-1,1].forEach(d=>{
+      const x=d*25,y=-29;
+      ctx.fillStyle="#594746";ctx.beginPath();ctx.ellipse(x,y,8.5,12,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-2.7,y-5,3.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.55)";ctx.beginPath();ctx.arc(x+3,y+4,1.5,0,Math.PI*2);ctx.fill();
+    });
+    [-1,1].forEach(d=>{
+      const rg=ctx.createRadialGradient(d*48,-5,1,d*48,-5,17);
+      rg.addColorStop(0,"rgba(248,139,151,.58)");rg.addColorStop(1,"rgba(248,139,151,0)");
+      ctx.fillStyle=rg;ctx.beginPath();ctx.ellipse(d*48,-5,17,11,0,0,Math.PI*2);ctx.fill();
+    });
+    ctx.strokeStyle="#80605d";ctx.lineWidth=2.5;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(0,-8);ctx.quadraticCurveTo(-2,1,-8,0);
+    ctx.moveTo(0,-8);ctx.quadraticCurveTo(2,1,8,0);ctx.stroke();
+
+    // A single tiny forehead tuft is the signature detail.
+    ctx.fillStyle=light;ctx.beginPath();ctx.arc(0,-96,8,0,Math.PI*2);ctx.fill();
+  }
+
+  // Family-specific tails, kept small and secondary to the face.
   if(species===2){
-    ctx.strokeStyle=shade;ctx.lineWidth=13;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(37,77);ctx.quadraticCurveTo(82,86,76,45);ctx.stroke();
-    ctx.fillStyle=light;ctx.beginPath();ctx.arc(76,43,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=body;ctx.beginPath();ctx.arc(65,49,13,0,Math.PI*2);ctx.fill();
   }else if(species===3){
-    ctx.fillStyle=light;ctx.beginPath();ctx.arc(-47,77,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=light;ctx.beginPath();ctx.arc(-62,48,10,0,Math.PI*2);ctx.fill();
   }
-  if(evo>=1&&!sil){drawStarShape(ctx,-65,-70,.8,"#fff");drawStarShape(ctx,68,-54,.7,"#fff4ad");}
+  if(evo>=1&&!sil){drawStarShape(ctx,-67,-73,.65,"#fff");drawStarShape(ctx,65,-50,.55,"#fff4bd");}
   ctx.restore();
   if(sil)drawSilhouetteMark(ctx,cx,cy,scale);
   if(evo>=1&&stage>0){
-    ctx.font=`${Math.round(25*scale)}px sans-serif`;ctx.textAlign="center";
-    for(let i=0;i<(evo===2?7:3);i++){const a=animT*1.6+i*Math.PI*2/(evo===2?7:3);ctx.fillText("✨",cx+Math.cos(a)*110*scale,cy+Math.sin(a)*92*scale-bounce);}
-    if(evo===2){ctx.font=`${Math.round(40*scale)}px sans-serif`;ctx.fillText("👑",cx,cy-130*scale-bounce);}
+    ctx.font=`${Math.round(22*scale)}px sans-serif`;ctx.textAlign="center";
+    for(let i=0;i<(evo===2?6:3);i++){
+      const a=animT*1.4+i*Math.PI*2/(evo===2?6:3);
+      ctx.fillText("✦",cx+Math.cos(a)*94*scale,cy+Math.sin(a)*78*scale-bounce);
+    }
+    if(evo===2){ctx.font=`${Math.round(34*scale)}px sans-serif`;ctx.fillText("♔",cx,cy-128*scale-bounce);}
     ctx.textAlign="left";
   }
 }
