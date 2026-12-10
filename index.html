@@ -2518,7 +2518,7 @@ const STR = {
     msgSnack:"あまい！しあわせ〜", msgBath:"さっぱりした！", msgSleep:"おやすみ…", msgWake:"おはよう！",
     msgMed:"くすりで元気になった", msgNotSick:"病気じゃないよ", msgSick:"具合が悪そう…くすりをあげて",
     msgPoop:"うんちしちゃった", msgSleeping:"ねてるよ…", msgEgg:"まだたまごだよ",
-    msgDead:n=>`${n}はお星さまになった…`, msgNewEgg:"あたらしい卵をもらった",
+    msgDead:n=>`${n}はお星さまになった…「あたらしい卵」で入れ替えられるよ`, msgNewEgg:"あたらしい卵をもらった",
     msgFull3:"3匹までしか育てられないよ", msgBreedNeedAdult:"交配はおとな同士でできるよ",
     msgBreedDone:"卵ができた！大事に温めてね", msgInteract:n=>`${n}と遊んで楽しかった！`,
     msgBadCode:"コードが読み取れなかった", msgCopied:"コードをコピーしたよ",
@@ -2577,7 +2577,7 @@ const STR = {
     msgSnack:"Sweet! So happy", msgBath:"All clean!", msgSleep:"Good night…", msgWake:"Good morning!",
     msgMed:"Medicine worked", msgNotSick:"Not sick", msgSick:"Looks sick… give medicine",
     msgPoop:"It pooped", msgSleeping:"Sleeping…", msgEgg:"Still an egg",
-    msgDead:n=>`${n} became a star…`, msgNewEgg:"Got a new egg",
+    msgDead:n=>`${n} became a star… Tap "New egg" to replace`, msgNewEgg:"Got a new egg",
     msgFull3:"You can raise up to 3 pets", msgBreedNeedAdult:"Breeding needs two adults",
     msgBreedDone:"An egg! Keep it warm", msgInteract:n=>`Had fun with ${n}!`,
     msgBadCode:"Could not read that code", msgCopied:"Code copied",
@@ -3287,6 +3287,15 @@ $("medBtn").onclick = ()=>{
   sfx.happy(); afterAction(t().msgMed);
 };
 $("newEggBtn").onclick = ()=>{
+  // お星さまになったペットがいたら、その枠を新しい卵と入れ替える
+  const deadIdx = pet().dead ? state.active : state.pets.findIndex(p=>p.dead);
+  if(deadIdx >= 0){
+    state.pets[deadIdx] = newPet(randomGenes());
+    state.active = deadIdx;
+    partnerDraw = null;
+    save(); render(); setMsg(t().msgNewEgg); sfx.tap();
+    return;
+  }
   if(state.pets.length >= 3){ toast(t().msgFull3); return; }
   state.pets.push(newPet(randomGenes()));
   state.active = state.pets.length-1;
