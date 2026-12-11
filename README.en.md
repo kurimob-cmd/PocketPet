@@ -8,7 +8,7 @@ Connect with other people's pets via QR codes to play together or breed.
 ## Features
 
 - No sign-up, free. Data stays on your device (localStorage)
-- Soft plush-style characters (bird / bear / cat / rabbit, each drawn individually for baby / child / adult stages). Lineage color (mochi / yume / hoshi / ame), pattern, eyes, mouth, cheeks and accessory come from genes. 16 species, recorded in an encyclopedia as you meet them
+- Soft plush-textured character sprites (bird / bear / cat / rabbit × baby / child / adult, plus the egg — 13 images embedded in the single HTML file). Lineage color (mochi / yume / hoshi / ame), pattern and accessory come from genes. 16 species, recorded in an encyclopedia as you meet them
 - Growth stages: Egg → Baby → Child → Adult (real time)
 - Care actions: meal, snack, play (star-catch game), bath, sleep, medicine
 - Meals and snacks are bought with stars earned in CalcMaster and KanjiMaster. High scores unlock higher-rank food, and evolution conditions are a secret — feed it well and watch
